@@ -1,0 +1,8 @@
+    // Lista Furba: la spesa di famiglia. Si legge e si scrive solo conoscendo il codice segreto del link (min. 20 caratteri);
+    // non si possono elencare i codici né cancellare i dati.
+    match /listafurba/{fam} {
+      allow get: if fam.size() >= 20;
+      allow create, update: if fam.size() >= 20
+        && request.resource.data.keys().hasOnly(['json', 'ts', 'by'])
+        && request.resource.data.json is string && request.resource.data.json.size() < 1000000;
+    }

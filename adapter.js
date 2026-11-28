@@ -1,0 +1,65 @@
+// Lista Furba – versione autonoma (GitHub Pages + Firebase, piano gratuito).
+// Fornisce all'app le stesse funzioni che usava dentro Claude. Niente account: la famiglia
+// condivide un codice segreto che sta nel link (?f=...). Chi ha il link vede e modifica la stessa spesa.
+(function () {
+  const LS = "listafurba.famiglia";
+  const rnd = n => { const a = new Uint8Array(n); crypto.getRandomValues(a); return Array.from(a, b => "abcdefghijkmnpqrstuvwxyz23456789"[b % 32]).join(""); };
+  const qs = new URLSearchParams(location.search);
+  let fam = (qs.get("f") || "").replace(/[^a-z0-9]/gi, "").toLowerCase();
+  if (fam.length < 20) { try { fam = localStorage.getItem(LS) || ""; } catch (e) {} }
+  if (fam.length < 20) fam = rnd(24);
+  try { localStorage.setItem(LS, fam); } catch (e) {}
+  if (qs.get("f") !== fam) { qs.set("f", fam); history.replaceState(null, "", location.pathname + "?" + qs + location.hash); }
+  const famLink = () => location.origin + location.pathname + "?f=" + fam;
+  window.__famLink = famLink;
+
+  let fs = null;
+  try { if (window.firebase && window.LISTAFURBA_FIREBASE) { const app = firebase.initializeApp(window.LISTAFURBA_FIREBASE, "listafurba"); fs = app.firestore(); try { fs.settings({ experimentalAutoDetectLongPolling: true, merge: true }); } catch (e) {} try { fs.enablePersistence({ synchronizeTabs: true }).catch(() => {}); } catch (e) {} } } catch (e) { fs = null; }
+
+  const banner = t => { const f = () => { let b = document.getElementById("lfbar"); if (!b) { b = document.createElement("div"); b.id = "lfbar"; b.style.cssText = "position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#fff3cd;color:#5a4500;border-radius:12px;padding:8px 12px;font:13px system-ui;box-shadow:0 2px 10px #0002"; b.onclick = () => b.remove(); document.body.appendChild(b); } b.textContent = t; }; document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", f) : f(); };
+
+  // documento della famiglia: listafurba/<codice>
+  function famDoc() {
+    const ref = fs ? fs.collection("listafurba").doc(fam) : null; let warned = false;
+    const fail = e => { if (!warned) { warned = true; banner(e && e.code === "permission-denied" ? "⚠️ La condivisione non è ancora attiva (regole Firebase da aggiornare): per ora i dati restano su questo telefono." : "📴 Senza rete: i dati restano su questo telefono e si sincronizzano appena torna la connessione."); } };
+    return {
+      get: () => ref ? ref.get().then(s => (s.exists ? s.data() : null)).catch(e => { fail(e); return null; }) : Promise.resolve(null),
+      set: d => { if (!ref) return Promise.resolve(); const n = (d.json || "").length; if (n > 950000) { banner("⚠️ I dati sono troppo grandi per la condivisione: elimina vecchi scontrini o volantini caricati."); return Promise.resolve(); } return ref.set(d).catch(e => { fail(e); throw e; }); },
+      onSnapshot: (next, bad) => ref ? ref.onSnapshot(s => next(s.exists ? s.data() : null), e => { fail(e); bad && bad(e); }) : () => {},
+    };
+  }
+  const empty = { docs: [], size: 0, empty: true };
+  const db = { collection: name => ({ doc: id => (name === "famiglia" && id === "stato" ? famDoc() : { get: async () => null, set: async () => {}, onSnapshot: () => () => {} }), get: async () => empty }), doc: () => ({ get: async () => null, set: async () => {} }) };
+
+  const downloads = { save: async ({ filename, data }) => {
+    const blob = data instanceof Blob ? data : new Blob([data], { type: "application/octet-stream" });
+    const file = new File([blob], filename, { type: blob.type || "application/octet-stream" });
+    if (navigator.canShare && navigator.canShare({ files: [file] }) && /iphone|ipad|android/i.test(navigator.userAgent)) { try { await navigator.share({ files: [file], title: filename }); return { status: "saved" }; } catch (e) { if (e && e.name === "AbortError") throw { code: "declined" }; } }
+    const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000); return { status: "saved" };
+  } };
+  const user = { id: async () => null, name: async () => "", me: async () => ({ id: null, name: "" }) };
+
+  // dettatura con il riconoscimento vocale del telefono (se c'è)
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const dictation = SR ? (() => { let r = null; const cb = { p: () => {}, f: () => {}, s: () => {} };
+    return { onPartial: f => (cb.p = f), onFinal: f => (cb.f = f), onState: f => (cb.s = f), stop: async () => { if (r) r.stop(); },
+      start: async () => { r = new SR(); r.lang = "it-IT"; r.interimResults = true; r.continuous = false;
+        r.onstart = () => cb.s({ state: "listening" }); r.onend = () => cb.s({ state: "idle" }); r.onerror = () => cb.s({ state: "idle" });
+        r.onresult = e => { let fin = "", par = ""; for (let k = e.resultIndex; k < e.results.length; k++) { const t = e.results[k][0].transcript; e.results[k].isFinal ? (fin += t) : (par += t); } if (par) cb.p({ text: par }); if (fin) cb.f({ text: fin.trim() }); };
+        r.start(); } }; })() : null;
+
+  // senza Claude non c'è la lettura delle foto: nascondo i pulsanti che la usano
+  document.documentElement.classList.add("lf-solo");
+  const st = document.createElement("style"); st.textContent = ".lf-solo [data-sread],.lf-solo #rnew,.lf-solo #acam{display:none!important}"; document.head.appendChild(st);
+  window.claude = { standalone: true, use: async n => n === "db" ? db : n === "downloads" ? downloads : n === "user" ? user : n === "dictation" ? dictation : null };
+
+  // pulsante "Link per la famiglia"
+  document.addEventListener("click", async e => {
+    const b = e.target.closest && e.target.closest("[data-famlink]"); if (!b) return;
+    const link = famLink(), txt = "Ecco la nostra Lista Furba della spesa: " + link;
+    if (b.dataset.famlink === "wa") { location.href = "https://wa.me/?text=" + encodeURIComponent(txt); return; }
+    if (navigator.share) { try { await navigator.share({ title: "Lista Furba", text: txt, url: link }); return; } catch (x) {} }
+    try { await navigator.clipboard.writeText(link); b.textContent = "Link copiato ✓"; } catch (x) { prompt("Copia il link", link); }
+  });
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+})();
