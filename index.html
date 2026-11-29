@@ -143,14 +143,15 @@ const D=id=>{const base=DEPTS.find(d=>d[0]===id);const c=(typeof S!=='undefined'
 const dname=id=>(S.depts.find(d=>d.id===id)||{}).name||D(id)[1];
 const ordered=()=>[...S.depts].sort((a,b)=>a.order-b.order);
 let db=null,docRef=null,saveT=null,pending=false,live=false;const ME=uid();
-function save(){S.ts=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}pending=true;clearTimeout(saveT);saveT=setTimeout(push,350)}
-function push(){if(!docRef)return;const t=S.ts;docRef.set({json:JSON.stringify(S),ts:t,by:ME}).then(()=>{if(S.ts===t)pending=false}).catch(()=>{})}
-function mergeIn(R){const out=Object.assign(fresh(),R);for(const k of ['items','purchases','pantry','offers','lists','flyers']){const ids=new Set((out[k]||[]).map(x=>x.id));(S[k]||[]).forEach(x=>{if(!ids.has(x.id))out[k].push(x)})}for(const [k,v] of Object.entries(S.products||{}))if(!out.products[k])out.products[k]=v;return out}
-function applyRemote(v){if(!v||!v.json||v.by===ME||v.ts<=(S.ts||0))return;let R;try{R=JSON.parse(v.json)}catch(e){return}if(pending){S=mergeIn(R);save()}else{S=Object.assign(fresh(),R);try{localStorage.setItem(KEY,v.json)}catch(e){}}if(!sheet.classList.contains('on'))render();else{const y=scrollY;app.innerHTML=V[route()]();bindAdd();scrollTo(0,y)}}
+function save(){S.ts=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem(KEY+'.dirty','1')}catch(e){}pending=true;clearTimeout(saveT);saveT=setTimeout(push,350)}
+function push(){if(!docRef)return;const t=S.ts;docRef.set({json:JSON.stringify(S),ts:t,by:ME}).then(()=>{if(S.ts===t){pending=false;try{localStorage.removeItem(KEY+'.dirty')}catch(e){}}}).catch(()=>{})}
+addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&pending){clearTimeout(saveT);push()}});addEventListener('pagehide',()=>{if(pending){clearTimeout(saveT);push()}});
+function mergeIn(R){const out=Object.assign(fresh(),R);for(const k of ['items','purchases','pantry','offers','lists','flyers','receipts']){if(!Array.isArray(out[k]))out[k]=[];const pos=new Map(out[k].map((x,n)=>[x&&x.id,n]));(S[k]||[]).forEach(x=>{if(!x||x.id==null){return}if(pos.has(x.id))out[k][pos.get(x.id)]=x;else out[k].push(x)})}for(const [k,v] of Object.entries(S.products||{}))if(!out.products[k])out.products[k]=v;return out}
+function applyRemote(v){if(!v||!v.json||v.by===ME)return;let dirty=false;try{dirty=localStorage.getItem(KEY+'.dirty')==='1'}catch(e){}if(v.ts<=(S.ts||0)&&!dirty)return;let R;try{R=JSON.parse(v.json)}catch(e){return}if(pending||dirty){S=mergeIn(R);save()}else{S=Object.assign(fresh(),R);try{localStorage.setItem(KEY,v.json)}catch(e){}}if(!sheet.classList.contains('on'))render();else{const y=scrollY;app.innerHTML=V[route()]();bindAdd();scrollTo(0,y)}}
 (async()=>{try{if(!window.claude)return;db=await claude.use('db');const u=await claude.use('user');if(!db)return;docRef=db.collection('famiglia').doc('stato');
-const rd=async r=>{try{const s=await r.get();return s&&(s.data?s.data():s)}catch(e){return null}};let v=await rd(docRef);
+const rd=async r=>{try{const s=await r.get();return s&&(s.data?s.data():s)}catch(e){return 'ERR'}};let v=await rd(docRef);const readErr=v==='ERR';if(readErr)v=null;let dirty=false;try{dirty=localStorage.getItem(KEY+'.dirty')==='1'}catch(e){}
 if(!(v&&v.json)&&u){try{const id=await u.id();if(id){const pv=await rd(db.collection('data/users/'+id).doc('stato'));if(pv&&pv.json&&pv.ts>(S.ts||0)){S=Object.assign(fresh(),JSON.parse(pv.json))}}}catch(e){}}
-if(v&&v.json&&v.ts>(S.ts||0)){S=Object.assign(fresh(),JSON.parse(v.json));try{localStorage.setItem(KEY,v.json)}catch(e){}render()}else{if(!S.ts)S.ts=Date.now();push();render()}
+if(v&&v.json){let R=null;try{R=JSON.parse(v.json)}catch(e){}if(R&&dirty){S=mergeIn(R);save();render()}else if(R&&v.ts>(S.ts||0)){S=Object.assign(fresh(),R);try{localStorage.setItem(KEY,v.json)}catch(e){}render()}else if(v.ts<(S.ts||0)){push();render()}}else if(!readErr&&(S.ts||S.items.length)){if(!S.ts)S.ts=Date.now();push();render()}else render()
 if(typeof docRef.onSnapshot==='function'){docRef.onSnapshot(s=>{live=true;applyRemote(s&&(s.data?s.data():s))},()=>{})}else{setInterval(async()=>{applyRemote(await rd(docRef))},8000)}live=true;render()}catch(e){}})();
 
 function classify(name){

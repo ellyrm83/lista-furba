@@ -12,6 +12,9 @@
   if (qs.get("f") !== fam) { qs.set("f", fam); history.replaceState(null, "", location.pathname + "?" + qs + location.hash); }
   const famLink = () => location.origin + location.pathname + "?f=" + fam;
   window.__famLink = famLink;
+  // icona sulla schermata Home: si apre sempre con il codice della famiglia (su iPhone ha una memoria separata da Safari)
+  const fixManifest = () => { const l = document.querySelector('link[rel="manifest"]'); if (l) l.href = "manifest.webmanifest?f=" + fam; };
+  document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", fixManifest) : fixManifest();
 
   let fs = null;
   try { if (window.firebase && window.LISTAFURBA_FIREBASE) { const app = firebase.initializeApp(window.LISTAFURBA_FIREBASE, "listafurba"); fs = app.firestore(); try { fs.settings({ experimentalAutoDetectLongPolling: true, merge: true }); } catch (e) {} try { fs.enablePersistence({ synchronizeTabs: true }).catch(() => {}); } catch (e) {} } } catch (e) { fs = null; }
@@ -23,7 +26,7 @@
     const ref = fs ? fs.collection("listafurba").doc(fam) : null; let warned = false;
     const fail = e => { if (!warned) { warned = true; banner(e && e.code === "permission-denied" ? "⚠️ La condivisione non è ancora attiva (regole Firebase da aggiornare): per ora i dati restano su questo telefono." : "📴 Senza rete: i dati restano su questo telefono e si sincronizzano appena torna la connessione."); } };
     return {
-      get: () => ref ? ref.get().then(s => (s.exists ? s.data() : null)).catch(e => { fail(e); return null; }) : Promise.resolve(null),
+      get: () => ref ? ref.get().then(s => (s.exists ? s.data() : null)).catch(e => { fail(e); throw e; }) : Promise.reject(new Error("offline")),
       set: d => { if (!ref) return Promise.resolve(); const n = (d.json || "").length; if (n > 950000) { banner("⚠️ I dati sono troppo grandi per la condivisione: elimina vecchi scontrini o volantini caricati."); return Promise.resolve(); } return ref.set(d).catch(e => { fail(e); throw e; }); },
       onSnapshot: (next, bad) => ref ? ref.onSnapshot(s => next(s.exists ? s.data() : null), e => { fail(e); bad && bad(e); }) : () => {},
     };
