@@ -91,38 +91,44 @@ nav a.on{color:var(--ink)}
 {
 const DEPTS=[
 ['ver','Frutta e verdura','#E3F1E6','#4E6E58','frigo','<path d="M5 19c0-8 6-14 14-14 0 8-6 14-14 14zM5 19l8-8"/>'],
-['pan','Pane e forno','#F2E6D8','#9A7A55','dispensa','<path d="M4 12a5 5 0 0 1 5-6h6a5 5 0 0 1 5 6v7H4zM9 10v5M12 10v5M15 10v5"/>'],
-['car','Macelleria','#F7E0DE','#A65A50','frigo','<path d="M15 4a5 5 0 0 1 0 10c-2 0-3 1-4 2l-3 3-3-3 3-3c1-1 2-2 2-4a5 5 0 0 1 5-5z"/>'],
-['pes','Pescheria','#E0ECF9','#4A78A8','frigo','<path d="M3 12c3-4 7-5 11-5 3 0 5 2 7 5-2 3-4 5-7 5-4 0-8-1-11-5zM3 12 1 9M3 12l-2 3"/><circle cx="16" cy="11" r=".8"/>'],
-['aff','Salumi e gastronomia','#FCE6E2','#B05A4E','frigo','<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><circle cx="8.5" cy="9" r=".8"/><circle cx="15.5" cy="15" r=".8"/>'],
-['lat','Latticini e formaggi','#FCF2D2','#A8904A','frigo','<path d="M8 3h8v3l2 3v12H6V9l2-3zM6 9h12"/>'],
+['aff','Affettati','#FCE6E2','#B05A4E','frigo','<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><circle cx="8.5" cy="9" r=".8"/><circle cx="15.5" cy="15" r=".8"/>'],
 ['bfr','Banco frigo','#E2F0F4','#3F7F90','frigo','<path d="M6 3h12v18H6zM6 10h12M9 6v2M9 13v3"/>'],
-['pas','Pasta, riso e farina','#FBF0DC','#A07A3A','dispensa','<path d="M5 20 19 4M8 20 20 7M4 16 16 4"/>'],
-['con','Conserve e condimenti','#ECE6F6','#6E5E9A','dispensa','<path d="M6 6h12v14H6zM6 6c0-1.5 3-2 6-2s6 .5 6 2M6 11h12"/>'],
-['dol','Colazione e dolci','#FBE7EF','#A0507A','dispensa','<path d="M6 10h12l-1.5 10h-9zM5 10c0-3 3-6 7-6s7 3 7 6M10 7l1-3"/>'],
+['yog','Yogurt e dessert','#EEF4FB','#4A6A9A','frigo','<path d="M7 8h10l-1 12H8zM6 8h12M10 4h4v4h-4z"/>'],
+['lat','Latticini','#FCF2D2','#A8904A','frigo','<path d="M8 3h8v3l2 3v12H6V9l2-3zM6 9h12"/>'],
+['pol','Pollame','#FBEDE4','#A6604A','frigo','<path d="M8 14c0-4 3-7 7-7 2 0 3 1 3 3 0 4-4 7-8 7M8 14l-3 4M10 16l-2 4"/>'],
+['uov','Uova, spezie e sale','#FBF3DC','#9A7A3A','dispensa','<path d="M12 3c3 0 6 5 6 10a6 6 0 0 1-12 0c0-5 3-10 6-10z"/>'],
+['pes','Pescheria','#E0ECF9','#4A78A8','frigo','<path d="M3 12c3-4 7-5 11-5 3 0 5 2 7 5-2 3-4 5-7 5-4 0-8-1-11-5zM3 12 1 9M3 12l-2 3"/><circle cx="16" cy="11" r=".8"/>'],
+['car','Macelleria','#F7E0DE','#A65A50','frigo','<path d="M15 4a5 5 0 0 1 0 10c-2 0-3 1-4 2l-3 3-3-3 3-3c1-1 2-2 2-4a5 5 0 0 1 5-5z"/>'],
+['frm','Formaggi','#FCF2D2','#A8904A','frigo','<path d="M3 15 15 6l6 9zM3 15h18v4H3zM9 13h.01M14 11h.01"/>'],
+['pan','Pane e forno','#F2E6D8','#9A7A55','dispensa','<path d="M4 12a5 5 0 0 1 5-6h6a5 5 0 0 1 5 6v7H4zM9 10v5M12 10v5M15 10v5"/>'],
+['gas','Gastronomia','#F6E3E8','#A0607A','frigo','<path d="M3 17 12 6l9 5v6zM3 17h18"/><circle cx="9" cy="14" r=".8"/><circle cx="14" cy="13" r=".8"/>'],
+['lcs','Latte, cereali e succhi','#EAF2EC','#4E7A5E','dispensa','<path d="M8 3h8v3l2 3v12H6V9l2-3zM6 9h12"/>'],
+['con','Scatolame e conserve','#ECE6F6','#6E5E9A','dispensa','<path d="M6 6h12v14H6zM6 6c0-1.5 3-2 6-2s6 .5 6 2M6 11h12"/>'],
+['dol','Caffè, biscotti e dolci','#FBE7EF','#A0507A','dispensa','<path d="M6 10h12l-1.5 10h-9zM5 10c0-3 3-6 7-6s7 3 7 6M10 7l1-3"/>'],
 ['snk','Snack e aperitivi','#FCEBD9','#B0664A','dispensa','<path d="M7 3h10l-1 18H8zM8 8h8"/>'],
 ['bev','Acqua e bibite','#F1E3F2','#8A5A90','dispensa','<path d="M10 2h4v4l2 3v13H8V9l2-3zM8 13h8"/>'],
 ['alc','Vini e birre','#F3E1E6','#8E4A5E','dispensa','<path d="M10 2h4v5c2 1 3 3 3 5v10H7V12c0-2 1-4 3-5zM7 15h10"/>'],
 ['sur','Surgelati','#E4F4F8','#4A8A9A','congelatore','<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/>'],
-['igi','Cura della persona','#FDF0E6','#B07A5A','dispensa','<path d="M12 3c3 4 6 7 6 11a6 6 0 0 1-12 0c0-4 3-7 6-11z"/>'],
-['pul','Pulizia casa','#ECEEF0','#5E6670','dispensa','<path d="M9 9h6v12H9zM10 9V5h4l3 2M14 5V3"/>'],
+['pas','Pasta, riso e farina','#FBF0DC','#A07A3A','dispensa','<path d="M5 20 19 4M8 20 20 7M4 16 16 4"/>'],
+['pul','Prodotti per la casa','#ECEEF0','#5E6670','dispensa','<path d="M9 9h6v12H9zM10 9V5h4l3 2M14 5V3"/>'],
 ['cas','Carta e casalinghi','#EDE8E3','#7A6E64','dispensa','<path d="M3 11l9-7 9 7v9H3zM10 20v-6h4v6"/>'],
+['igi','Saponi e cura persona','#FDF0E6','#B07A5A','dispensa','<path d="M12 3c3 4 6 7 6 11a6 6 0 0 1-12 0c0-4 3-7 6-11z"/>'],
 ['ani','Animali','#E6ECDF','#5E7050','dispensa','<circle cx="7" cy="9" r="1.6"/><circle cx="11" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="18" cy="10" r="1.6"/><path d="M8 17c0-3 2-5 4-5s4 2 4 5c0 2-2 2-4 2s-4 0-4-2z"/>'],
 ['inf','Infanzia','#E8F0FB','#4A6A9A','dispensa','<circle cx="12" cy="9" r="5"/><path d="M7 21c0-3 2-5 5-5s5 2 5 5"/>'],
 ['alt','Altro','#F1F1F1','#707070','dispensa','<circle cx="6" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="18" cy="12" r="1"/>']];
 const DICT={
 ver:'insalata lattuga rucola zucchina zucchine pomodoro pomodori pomodorini carota carote cipolla cipolle aglio patata patate peperone peperoni melanzana melanzane spinaci bietola bieta cavolo cavolfiore broccolo broccoli broccoletti verza finocchio finocchi sedano cetriolo cetrioli zucca porro porri radicchio basilico prezzemolo rosmarino salvia carciofo carciofi asparagi fagiolini scalogno valeriana songino cicoria friarielli rape ravanelli funghi champignon frutta mela mele pera pere banana banane arancia arance mandarino mandarini clementine limone limoni kiwi uva fragola fragole pesca pesche albicocca albicocche ciliegia ciliegie anguria melone ananas mango avocado prugna prugne fichi lamponi mirtilli melagrana cachi',
 pan:'pane panini panino focaccia pizza piadina piadine cornetti cornetto brioche grissini crackers cracker fette biscottate pancarre tramezzini taralli friselle',
-car:'carne pollo tacchino manzo vitello maiale agnello salsiccia salsicce hamburger macinato bistecca bistecche fettine petto cosce arista coniglio spezzatino',
+car:'carne manzo vitello maiale agnello salsiccia salsicce hamburger macinato bistecca bistecche fettine arista coniglio spezzatino',
 pes:'pesce salmone merluzzo orata branzino spigola gamberi gamberetti cozze vongole calamari polpo seppie alici acciughe trota baccala sogliola platessa',
-aff:'affettato affettati salumi salume prosciutto prosciutti salame salami mortadella speck bresaola pancetta porchetta coppa culatello capocollo lonzino guanciale fiocco olive gastronomia',
-lat:'latte yogurt burro panna mozzarella formaggio formaggi parmigiano grana pecorino ricotta stracchino mascarpone gorgonzola provola scamorza fontina kefir philadelphia emmental crescenza',
+aff:'affettato affettati salumi salume prosciutto prosciutti salame salami mortadella speck bresaola pancetta porchetta coppa culatello capocollo lonzino guanciale fiocco',
+lat:'burro panna mozzarella ricotta stracchino mascarpone crescenza philadelphia robiola squacquerone besciamella',
 bfr:'hummus gnocchi tortellini ravioli cappelletti agnolotti ripieni sfogliavelo wurstel wurstels spatzle tofu seitan impasto sfoglia brisee frolla pronti',
-pas:'pasta spaghetti penne fusilli rigatoni linguine tagliatelle farfalle maccheroni bucatini mezze lasagne riso risotto farina farine lievito pangrattato polenta cous couscous quinoa orzo uova uovo',
-con:'passata pelati polpa sugo sughi salsa pesto tonno sgombro legumi fagioli ceci lenticchie piselli mais olio aceto sale pepe spezie origano dado brodo ketchup maionese maione senape capperi carciofini sottoli sottaceti conserva scatola saikebon noodles soba zuppa',
-dol:'zucchero biscotti cereali muesli marmellata confettura miele nutella cioccolato cioccolata cioccolatini cacao wafer merendine merendina crostatine crostatina plumcake caramelle budino dolci dolce torta savoiardi pandoro panettone colomba caffe te the tisane camomilla cialde capsule crema spalmabile cremanovi',
+pas:'pasta spaghetti penne fusilli rigatoni linguine tagliatelle farfalle maccheroni bucatini mezze lasagne riso risotto farina farine pangrattato polenta cous couscous quinoa orzo',
+con:'passata pelati polpa sugo sughi salsa pesto tonno sgombro legumi fagioli ceci lenticchie piselli mais olio aceto ketchup maionese maione senape capperi carciofini sottoli sottaceti conserva scatola saikebon noodles soba zuppa',
+dol:'zucchero biscotti marmellata confettura miele nutella cioccolato cioccolata cioccolatini cacao wafer merendine merendina crostatine crostatina plumcake caramelle dolci dolce torta savoiardi pandoro panettone colomba caffe te the tisane camomilla cialde capsule crema spalmabile cremanovi',
 snk:'patatine salatini noci mandorle nocciole pistacchi arachidi popcorn snack barrette chips anacardi',
-bev:'acqua succo succhi bibita bibite cola aranciata tonica bevanda gassosa chinotto',
+bev:'acqua bibita bibite cola aranciata tonica bevanda gassosa chinotto',
 alc:'vino vini birra birre spumante prosecco amaro liquore grappa gin vodka whisky aperol',
 sur:'surgelati surgelato gelato gelati ghiaccio bastoncini sofficini minestrone',
 igi:'shampoo balsamo bagnoschiuma sapone dentifricio spazzolino deodorante assorbenti salviette rasoio rasoi cotton fioc crema naturelle',
@@ -130,8 +136,14 @@ pul:'detersivo detersivi candeggina sgrassatore ammorbidente spugne spugna sacch
 cas:'carta stagnola alluminio pellicola tovaglioli lampadina lampadine pile batterie candele scottex rotoloni',
 ani:'crocchette croccantini lettiera cane gatto gatti cani',
 inf:'pannolini omogeneizzati omogeneizzato biberon',
+yog:'yogurt yogurth budino budini dessert skyr kefir activia',
+frm:'formaggio formaggi parmigiano grana pecorino gorgonzola provola scamorza fontina emmental asiago taleggio caciocavallo provolone',
+pol:'pollo tacchino petto cosce sovracosce alette fusi pollame faraona',
+uov:'uova uovo spezie sale pepe origano paprika curry cannella peperoncino dado brodo lievito',
+lcs:'latte cereali muesli succo succhi spremuta',
+gas:'olive gastronomia',
 alt:''};
-const PHRASES={'pan di stelle':'dol','pan bauletto':'pan','pan carre':'pan','mulino bianco':'dol','gocciole':'dol','nutella':'dol','grande impero':'pan','carta forno':'cas','carta da forno':'cas','fette biscottate':'pan','latte di soia':'bev','latte di mandorla':'bev','latte di cocco':'con','tonno in scatola':'con','in scatola':'con','succo di frutta':'bev','olio di oliva':'con','olio extravergine':'con','cibo per gatti':'ani','cibo per cani':'ani','gelato':'sur','pesce surgelato':'sur','piselli surgelati':'sur','spinaci surgelati':'sur','acqua frizzante':'bev','acqua naturale':'bev','panna da cucina':'lat','pasta sfoglia':'bfr','pasta brisee':'bfr','pasta frolla':'bfr','pasta fresca':'bfr','pasta fresca ripiena':'bfr','gel wc':'pul','carta igienica':'cas','vino rosso':'alc','vino bianco':'alc','latte in polvere':'inf','pomodori pelati':'con','filetti di tonno':'con','olio di semi':'con','acqua effervescente':'bev','rosa busta':'alt','pocket coffee':'dol','mon cheri':'dol','pasta ripiena':'bfr','insalata russa':'bfr','piatti pronti':'bfr','impasto pizza':'bfr','sugo fresco':'bfr','pesto fresco':'bfr','spremuta fresca':'bfr','frutta secca':'snk','cotton fioc':'igi','salviette umidificate':'igi','pastiglie lavastoviglie':'pul','detersivo piatti':'pul'};
+const PHRASES={'pan di stelle':'dol','pan bauletto':'pan','pan carre':'pan','mulino bianco':'dol','gocciole':'dol','nutella':'dol','grande impero':'pan','carta forno':'cas','carta da forno':'cas','fette biscottate':'pan','latte di soia':'lcs','latte di mandorla':'lcs','latte di cocco':'con','petto di pollo':'pol','latte uht':'lcs','latte a lunga conservazione':'lcs','corn flakes':'lcs','noce moscata':'uov','sale fino':'uov','sale grosso':'uov','tonno in scatola':'con','in scatola':'con','succo di frutta':'lcs','olio di oliva':'con','olio extravergine':'con','cibo per gatti':'ani','cibo per cani':'ani','gelato':'sur','pesce surgelato':'sur','piselli surgelati':'sur','spinaci surgelati':'sur','acqua frizzante':'bev','acqua naturale':'bev','panna da cucina':'lat','pasta sfoglia':'bfr','pasta brisee':'bfr','pasta frolla':'bfr','pasta fresca':'bfr','pasta fresca ripiena':'bfr','gel wc':'pul','carta igienica':'cas','vino rosso':'alc','vino bianco':'alc','latte in polvere':'inf','pomodori pelati':'con','filetti di tonno':'con','olio di semi':'con','acqua effervescente':'bev','rosa busta':'alt','pocket coffee':'dol','mon cheri':'dol','pasta ripiena':'bfr','insalata russa':'gas','piatti pronti':'bfr','impasto pizza':'bfr','sugo fresco':'bfr','pesto fresco':'bfr','spremuta fresca':'bfr','frutta secca':'snk','cotton fioc':'igi','salviette umidificate':'igi','pastiglie lavastoviglie':'pul','detersivo piatti':'pul'};
 const AMBIG={tonno:['con','pes'],mais:['con','sur'],piselli:['sur','con','ver'],funghi:['ver','sur'],fungo:['ver','sur'],crema:['igi','dol'],the:['dol','bev'],te:['dol','bev'],pizza:['pan','sur']};
 const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim();
 const stem=w=>w.length>4?w.replace(/[aeio]$/,''):w;
@@ -248,13 +260,13 @@ function fixAffettati(){if(!S.depts||S.depts.some(d=>d.id==='aff'))return;const 
 function fixDispensa(){if(!S.depts||S.depts.some(d=>d.id==='dol'))return;const dp=S.depts.find(d=>d.id==='dis');if(dp&&dp.name==='Dispensa')dp.name='Dispensa salata';const k=S.depts.findIndex(d=>d.id==='dis');S.depts.splice(k>=0?k+1:S.depts.length,0,{id:'dol',name:'Dispensa dolce',order:0});S.depts.forEach((d,n)=>d.order=n);Object.values(S.products).forEach(p=>{const n=norm(p.name);if(p.dept==='dis'&&!S.fix[n]&&classify(p.name).d==='dol')p.dept='dol'});setTimeout(save,0)}
 function fixDemo(){const SIG=[['mele',2,'kg'],['latte intero',2,'pz'],['insalata',1,'pz'],['salmone',500,'g'],['pane',1,'pz']];const byList={};S.items.forEach(i=>{const p=S.products[i.pid];if(!p||i.done||i.paid!=null)return;const n=norm(p.name);const k=SIG.findIndex(s=>s[0]===n&&+i.qty===s[1]&&i.unit===s[2]);if(k>=0)(byList[i.list]=byList[i.list]||{})[k]=i.id});let rm=[];Object.values(byList).forEach(m=>{if(Object.keys(m).length===SIG.length)rm=rm.concat(Object.values(m))});if(rm.length){S.items=S.items.filter(i=>!rm.includes(i.id));setTimeout(save,0)}}
 function fixBancoFrigo(){if(!S.depts||S.depts.some(d=>d.id==='bfr'))return;const k=S.depts.findIndex(d=>d.id==='lat');S.depts.splice(k>=0?k+1:S.depts.length,0,{id:'bfr',name:'Banco frigo',order:0});S.depts.forEach((d,n)=>d.order=n);Object.values(S.products).forEach(p=>{const n=norm(p.name);if(!S.fix[n]&&classify(p.name).d==='bfr')p.dept='bfr'});setTimeout(save,0)}
-function offDept(o){const OLDD={fru:'ver',gas:'aff',dis:'con'};const c=classify(o.name).d;if(c&&c!=='alt')return c;const d=o.dept||'alt';return OLDD[d]||(DEPTS.some(x=>x[0]===d)?d:'alt')}
-function fixEggs(){Object.values(S.products).forEach(p=>{if(/^uov[ao]\b/.test(norm(p.name))&&(p.dept==='lat'||p.dept==='dis')&&!S.fix[norm(p.name)])p.dept='pas'})}
-function fixReparti(){const known=new Set(DEPTS.map(d=>d[0])),gone=new Set(['fru','gas','dis']);let ch=false;
-if(S.repartiV!==2||!(S.depts||[]).some(d=>d.id==='pas')){const old=new Map((S.depts||[]).map(d=>[d.id,d]));const custom=(S.depts||[]).filter(d=>!known.has(d.id)&&!gone.has(d.id));const nd=DEPTS.map(d=>{const o=old.get(d[0]);const x={id:d[0],name:d[1],order:0};if(o&&o.bg){x.bg=o.bg;x.ink=o.ink}return x});const ai=nd.findIndex(d=>d.id==='alt');nd.splice(ai,0,...custom);nd.forEach((d,n)=>d.order=n);S.depts=nd;S.repartiV=2;ch=true}
-const ids=new Set(S.depts.map(d=>d.id));const pick=(name,was)=>{const n=norm(name);const f=S.fix[n];delete S.fix[n];const c=classify(name);if(f!==undefined)S.fix[n]=f;if(c.d&&c.d!=='alt')return c.d;return was==='fru'?'ver':was==='gas'?'aff':was==='dis'?'con':(ids.has(was)?was:'alt')};
-Object.entries(S.fix||{}).forEach(([n,d])=>{if(!ids.has(d)){S.fix[n]=d==='fru'?'ver':d==='gas'?'aff':pick(n,d);ch=true}});
-Object.values(S.products||{}).forEach(p=>{if(p.rv===2&&ids.has(p.dept))return;const n=norm(p.name);const custom=ids.has(p.dept)&&!known.has(p.dept);p.dept=S.fix[n]&&ids.has(S.fix[n])?S.fix[n]:custom?p.dept:pick(p.name,p.dept);p.rv=2;ch=true});
+function offDept(o){const OLDD={fru:'ver',dis:'con'};const c=classify(o.name).d;if(c&&c!=='alt')return c;const d=o.dept||'alt';return OLDD[d]||(DEPTS.some(x=>x[0]===d)?d:'alt')}
+function fixEggs(){Object.values(S.products).forEach(p=>{if(/^uov[ao]\b/.test(norm(p.name))&&(p.dept==='lat'||p.dept==='dis'||p.dept==='pas')&&!S.fix[norm(p.name)])p.dept='uov'})}
+function fixReparti(){const known=new Set(DEPTS.map(d=>d[0])),gone=new Set(['fru','dis']);let ch=false;
+if(S.repartiV!==3||!(S.depts||[]).some(d=>d.id==='lcs')){const old=new Map((S.depts||[]).map(d=>[d.id,d]));const custom=(S.depts||[]).filter(d=>!known.has(d.id)&&!gone.has(d.id));const nd=DEPTS.map(d=>{const o=old.get(d[0]);const x={id:d[0],name:d[1],order:0};if(o&&o.bg){x.bg=o.bg;x.ink=o.ink}return x});const ai=nd.findIndex(d=>d.id==='alt');nd.splice(ai,0,...custom);nd.forEach((d,n)=>d.order=n);S.depts=nd;S.repartiV=3;ch=true}
+const ids=new Set(S.depts.map(d=>d.id));const pick=(name,was)=>{const n=norm(name);const f=S.fix[n];delete S.fix[n];const c=classify(name);if(f!==undefined)S.fix[n]=f;if(c.d&&c.d!=='alt')return c.d;return was==='fru'?'ver':was==='dis'?'con':(ids.has(was)?was:'alt')};
+Object.entries(S.fix||{}).forEach(([n,d])=>{if(!ids.has(d)){S.fix[n]=d==='fru'?'ver':pick(n,d);ch=true}});
+Object.values(S.products||{}).forEach(p=>{if(p.rv===3&&ids.has(p.dept))return;const n=norm(p.name);const custom=ids.has(p.dept)&&!known.has(p.dept);p.dept=S.fix[n]&&ids.has(S.fix[n])?S.fix[n]:custom?p.dept:pick(p.name,p.dept);p.rv=3;ch=true});
 if(ch)setTimeout(save,0)}
 function repairS(){const F=fresh();for(const k of Object.keys(F)){if(S[k]===undefined||S[k]===null)S[k]=F[k]}for(const k of ['items','lists','purchases','pantry','offers','flyers','receipts','stores','buoni','depts'])if(!Array.isArray(S[k]))S[k]=F[k]||[];if(typeof S.products!=='object'||Array.isArray(S.products))S.products={};if(typeof S.fix!=='object'||!S.fix)S.fix={};S.items=S.items.filter(i=>i&&i.id&&S.products[i.pid]);if(!S.lists.length)S.lists=F.lists;if(!S.lists.some(l=>l.id===S.active))S.active=S.lists[0].id}
 function render(){try{repairS()}catch(e){console.error(e)}for(const f of [fixReparti,fixDemo,fixAffettati,fixBancoFrigo,fixDispensa,fixEggs,fixStoreLists,fixBuoniMamma,dedupStores]){try{f()}catch(e){console.error('fix',f.name,e)}}const r=route();document.getElementById('nav').innerHTML=TABS.map(t=>`<a href="#${t[0]}" class="${t[0]===r?'on':''}" ${t[0]===r?'aria-current="page"':''}><svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${t[2]}</svg>${t[1]}</a>`).join('');try{app.innerHTML=V[r]()}catch(e){console.error(e);app.innerHTML=`<div class="card" style="margin-top:20px"><b>Questa pagina ha un problema</b><p class="mute">${esc(String(e&&e.message||e))}</p><p class="mute">Mandalo a Claude. Intanto puoi usare le altre pagine dal menu in basso.</p></div>`}try{if(r==='volantini')checkOrphans()}catch(e){}document.getElementById('fab').style.display=r==='lista'||r==='home'||r==='volantini'||r==='budget'||r==='cerca'?'none':'';bindAdd()}
