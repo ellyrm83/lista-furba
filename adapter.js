@@ -17,8 +17,9 @@
   document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", fixManifest) : fixManifest();
 
   let fs = null;
-  try { if (window.firebase && window.LISTAFURBA_FIREBASE) { const app = firebase.initializeApp(window.LISTAFURBA_FIREBASE, "listafurba"); fs = app.firestore(); try { fs.settings({ experimentalAutoDetectLongPolling: true, merge: true }); } catch (e) {} try { fs.enablePersistence({ synchronizeTabs: true }).catch(() => {}); } catch (e) {} } } catch (e) { fs = null; }
+  try { if (window.firebase && window.LISTAFURBA_FIREBASE) { const app = firebase.initializeApp(window.LISTAFURBA_FIREBASE, "listafurba"); fs = app.firestore(); window.__lfApp = app; try { fs.settings({ experimentalAutoDetectLongPolling: true, merge: true }); } catch (e) {} try { fs.enablePersistence({ synchronizeTabs: true }).catch(() => {}); } catch (e) {} } } catch (e) { fs = null; }
 
+  window.__lf = { fs, fam, rnd };
   const banner = t => { const f = () => { let b = document.getElementById("lfbar"); if (!b) { b = document.createElement("div"); b.id = "lfbar"; b.style.cssText = "position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#fff3cd;color:#5a4500;border-radius:12px;padding:8px 12px;font:13px system-ui;box-shadow:0 2px 10px #0002"; b.onclick = () => b.remove(); document.body.appendChild(b); } b.textContent = t; }; document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", f) : f(); };
 
   // documento della famiglia: listafurba/<codice>
@@ -54,7 +55,7 @@
   // senza Claude non c'è la lettura delle foto: nascondo i pulsanti che la usano
   document.documentElement.classList.add("lf-solo");
   const st = document.createElement("style"); st.textContent = ".lf-solo [data-sread],.lf-solo #rnew,.lf-solo #acam{display:none!important}"; document.head.appendChild(st);
-  window.claude = { standalone: true, use: async n => n === "db" ? db : n === "downloads" ? downloads : n === "user" ? user : n === "dictation" ? dictation : null };
+  window.claude = { standalone: true, use: async n => n === "db" ? (window.__lfReady || Promise.resolve()).then(() => db) : n === "downloads" ? downloads : n === "user" ? user : n === "dictation" ? dictation : null };
 
   // pulsante "Link per la famiglia"
   document.addEventListener("click", async e => {
