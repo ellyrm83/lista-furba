@@ -2,6 +2,8 @@
 // Fornisce all'app le stesse funzioni che usava dentro Claude. Niente account: la famiglia
 // condivide un codice segreto che sta nel link (?f=...). Chi ha il link vede e modifica la stessa spesa.
 (function () {
+  // se qualcosa si rompe, lo mostro in basso (così si può mandare a Claude) invece di lasciare la pagina bianca
+  addEventListener("error", e => { try { let b = document.getElementById("lferr"); if (!b) { b = document.createElement("div"); b.id = "lferr"; b.style.cssText = "position:fixed;left:8px;right:8px;top:8px;z-index:2000;background:#F7E0DE;color:#7A2A20;border-radius:12px;padding:8px 12px;font:12px system-ui"; b.onclick = () => b.remove(); (document.body || document.documentElement).appendChild(b); } b.textContent = "Errore: " + (e.message || "") + " (" + String(e.filename || "").split("/").pop() + ":" + (e.lineno || "") + ")"; } catch (x) {} });
   const LS = "listafurba.famiglia";
   const rnd = n => { const a = new Uint8Array(n); crypto.getRandomValues(a); return Array.from(a, b => "abcdefghijkmnpqrstuvwxyz23456789"[b % 32]).join(""); };
   const qs = new URLSearchParams(location.search);
