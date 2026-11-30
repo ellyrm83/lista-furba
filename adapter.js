@@ -78,8 +78,10 @@
   // pulsante "Link per la famiglia"
   document.addEventListener("click", async e => {
     const b = e.target.closest && e.target.closest("[data-famlink]"); if (!b) return;
-    const link = famLink(), txt = "Ecco la nostra Lista Furba della spesa: " + link;
-    if (b.dataset.famlink === "wa") { location.href = "https://wa.me/?text=" + encodeURIComponent(txt); return; }
+    let key = ""; try { key = localStorage.getItem("listafurba.adminKey") || ""; } catch (x) {}
+    if (b.dataset.famlink === "pari" && !key) { alert("Per farlo, apri una volta il tuo link speciale con ?admin= su questo telefono, poi torna qui."); return; }
+    const link = famLink() + (b.dataset.famlink === "pari" ? "&admin=" + key : ""), txt = (b.dataset.famlink === "pari" ? "Ecco la nostra Lista Furba (stesso accesso mio, non inoltrarlo): " : "Ecco la nostra Lista Furba della spesa: ") + link;
+    if (b.dataset.famlink === "wa" || b.dataset.famlink === "pari") { location.href = "https://wa.me/?text=" + encodeURIComponent(txt); return; }
     if (navigator.share) { try { await navigator.share({ title: "Lista Furba", text: txt, url: link }); return; } catch (x) {} }
     try { await navigator.clipboard.writeText(link); b.textContent = "Link copiato ✓"; } catch (x) { prompt("Copia il link", link); }
   });

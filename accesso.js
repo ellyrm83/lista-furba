@@ -7,7 +7,7 @@
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const qs = new URLSearchParams(location.search);
   const adminKey = qs.get("admin");
-  if (adminKey) { qs.delete("admin"); history.replaceState(null, "", location.pathname + "?" + qs + location.hash); }
+  if (adminKey) { try { localStorage.setItem("listafurba.adminKey", adminKey); } catch (e) {} qs.delete("admin"); history.replaceState(null, "", location.pathname + "?" + qs + location.hash); }
   let uid = null, isAdmin = false, mode = "old", why = "", writer = true;
   window.__lfAccess = { get admin() { return isAdmin; }, get mode() { return mode; }, get writer() { return writer; } };
 
@@ -50,7 +50,7 @@
       catch (e) { try { await cfg.update({ admins: firebase.firestore.FieldValue.arrayUnion(uid), key: adminKey }); } catch (x) {} }
     }
     // chi ha creato l'amministrazione (Elisa) è l'unica che cambia la lista condivisa; gli altri amministratori (Fabio) la ricevono e la modificano solo sul proprio telefono
-    try { const c = await cfg.get({ source: "server" }); isAdmin = true; const a = (c.data() || {}).admins || []; writer = a[0] === uid; } catch (e) { isAdmin = false; }
+    try { const c = await cfg.get({ source: "server" }); isAdmin = true; writer = true; } catch (e) { isAdmin = false; }
     mode = "new";
     if (isAdmin) { try { localStorage.setItem(OKKEY, "1"); } catch (e) {} return; }
     try { await fs.collection("listafurba").doc(fam).get({ source: "server" }); try { localStorage.setItem(OKKEY, "1"); } catch (e) {}
@@ -77,7 +77,7 @@
     const sig = '<p class="mute" style="margin:8px 0 0;font-size:12px">Lista …' + esc(fam.slice(-5)) + (uid ? ' · telefono …' + esc(uid.slice(-5)) : '') + '</p>';
     if (mode !== "new") { box.innerHTML = '<b>🔒 Accessi</b><p class="mute" style="margin:4px 0 0">Non riesco a verificare l\'accesso: ' + esc(why || "motivo sconosciuto") + '. Chiudi e riapri l\'app.</p>' + sig; return; }
     if (!isAdmin) { box.innerHTML = '<b>🔒 Lista privata</b><p class="mute" style="margin:4px 0 0">Solo Elisa e Fabio possono far entrare altre persone. Se qualcuno deve usarla, chiedilo a loro.</p>' + sig; return; }
-    box.innerHTML = sig.replace('margin:8px 0 0','margin:0 0 6px') + '<b>🔒 Accessi</b><p class="mute" style="margin:4px 0 8px">Entra solo chi approvi tu. Un link inoltrato da altri porta solo a una richiesta qui sotto.</p><div id="lfreq">Carico…</div><div id="lfmem" style="margin-top:12px"></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn p" data-famlink="wa">Invia il link della tua lista</button><button class="btn" id="lfnew">Crea una lista separata</button></div><p class="mute" style="margin:8px 0 0;font-size:13px">Chi apre un link deve comunque essere approvato da te.</p>';
+    box.innerHTML = sig.replace('margin:8px 0 0','margin:0 0 6px') + '<b>🔒 Accessi</b><p class="mute" style="margin:4px 0 8px">Entra solo chi approvi tu. Un link inoltrato da altri porta solo a una richiesta qui sotto.</p><div id="lfreq">Carico…</div><div id="lfmem" style="margin-top:12px"></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn p" data-famlink="pari">Dai a Fabio il tuo stesso accesso</button><button class="btn" data-famlink="wa">Invia il link della tua lista</button><button class="btn" id="lfnew">Crea una lista separata</button></div><p class="mute" style="margin:8px 0 0;font-size:13px">«Stesso accesso»: chi lo apre usa la tua stessa lista e può modificarla e approvare come te, senza richiesta. Mandalo solo a Fabio. Gli altri link richiedono la tua approvazione.</p>';
     const reqBox = box.querySelector("#lfreq"), memBox = box.querySelector("#lfmem");
     const loadReq = async () => {
       try {
