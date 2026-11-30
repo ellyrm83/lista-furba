@@ -23,6 +23,7 @@
   const btn = "min-height:52px;width:100%;border-radius:14px;border:0;background:#1F2A4D;color:#fff;font-size:17px;font-weight:700;margin-top:12px";
   const inp = "min-height:52px;width:100%;box-sizing:border-box;border-radius:14px;border:1px solid #d9d4cb;background:#fff;padding:0 14px;font-size:17px;margin-top:8px";
 
+  function goTo(v) { try { localStorage.setItem("listafurba.famiglia", v); localStorage.setItem("listafurba.ok." + v, "1"); } catch (e) {} location.replace(location.pathname + "?f=" + v); }
   function askScreen() {
     const ref = fs.collection("listafurba").doc(fam).collection("lfRichieste").doc(uid);
     const draw = (sent, nome) => {
@@ -33,7 +34,7 @@
       if (b) b.onclick = async () => { const n = g.querySelector("#lfnome").value.trim(); if (!n) { g.querySelector("#lfnome").focus(); return; } b.disabled = true; try { await ref.set({ nome: n, ts: Date.now() }); draw(true, n); } catch (e) { b.disabled = false; g.querySelector("#lferr").textContent = "Non riesco a inviare: controlla la connessione e riprova."; } };
     };
     ref.get().then(s => draw(s.exists, s.exists ? s.data().nome : ""), () => draw(false));
-    fs.collection("listafurba").doc(fam).collection("membri").doc(uid).onSnapshot(s => { if (s.exists) { try { localStorage.setItem(OKKEY, "1"); } catch (e) {} location.reload(); } }, () => {});
+    fs.collection("listafurba").doc(fam).collection("membri").doc(uid).onSnapshot(s => { if (s.exists) { const v = (s.data() || {}).vai; if (v && v !== fam) { goTo(v); return; } try { localStorage.setItem(OKKEY, "1"); } catch (e) {} location.reload(); } }, () => {});
   }
 
   async function check() {
@@ -51,7 +52,9 @@
     try { await cfg.get({ source: "server" }); isAdmin = true; } catch (e) { isAdmin = false; }
     mode = "new";
     if (isAdmin) { try { localStorage.setItem(OKKEY, "1"); } catch (e) {} return; }
-    try { await fs.collection("listafurba").doc(fam).get({ source: "server" }); try { localStorage.setItem(OKKEY, "1"); } catch (e) {} return; }
+    try { await fs.collection("listafurba").doc(fam).get({ source: "server" }); try { localStorage.setItem(OKKEY, "1"); } catch (e) {}
+      try { const m = await fs.collection("listafurba").doc(fam).collection("membri").doc(uid).get(); const v = m.exists && m.data().vai; if (v && v !== fam) { goTo(v); return new Promise(() => {}); } } catch (e) {}
+      return; }
     catch (e) {
       if (e && e.code === "permission-denied") {
         // regole nuove attive e questo telefono non è approvato
@@ -78,7 +81,7 @@
       try {
         const qsn = await fs.collectionGroup("lfRichieste").get();
         const rows = qsn.docs.map(d => ({ id: d.id, fam: d.ref.parent.parent.id, ...d.data() })).sort((a, b) => (b.ts || 0) - (a.ts || 0));
-        reqBox.innerHTML = rows.length ? "<b style='font-size:14px'>Richieste in attesa</b>" + rows.map(r => '<div class="it" style="flex-wrap:wrap;gap:6px"><span class="sp"><b>' + esc(r.nome) + '</b><br><span class="mute" style="font-size:13px">vuole entrare nella ' + esc(nomeLista(r.fam)) + '</span></span><button class="btn s p" data-lfok="' + esc(r.fam) + "/" + esc(r.id) + '">Approva</button><button class="btn s" data-lfno="' + esc(r.fam) + "/" + esc(r.id) + '">Rifiuta</button></div>').join("") : '<p class="mute" style="margin:0">Nessuna richiesta in attesa.</p>';
+        reqBox.innerHTML = rows.length ? "<b style='font-size:14px'>Richieste in attesa</b>" + rows.map(r => '<div class="it" style="flex-wrap:wrap;gap:6px"><span class="sp" style="flex-basis:100%"><b>' + esc(r.nome) + '</b><br><span class="mute" style="font-size:13px">vuole entrare nella ' + esc(nomeLista(r.fam)) + '</span></span>' + (r.fam !== fam ? '<button class="btn s p" data-lfin="' + esc(r.fam) + "/" + esc(r.id) + '">Nella tua lista</button>' : '') + '<button class="btn s' + (r.fam === fam ? ' p' : '') + '" data-lfok="' + esc(r.fam) + "/" + esc(r.id) + '">' + (r.fam === fam ? 'Approva' : 'Lista separata') + '</button><button class="btn s" data-lfno="' + esc(r.fam) + "/" + esc(r.id) + '">Rifiuta</button></div>').join("") : '<p class="mute" style="margin:0">Nessuna richiesta in attesa.</p>';
       } catch (e) { reqBox.innerHTML = '<p class="mute" style="margin:0">Non riesco a leggere le richieste (connessione?).</p>'; }
     };
     const loadMem = async () => {
@@ -89,6 +92,13 @@
     };
     box.onclick = async e => {
       const t = e.target.closest("button"); if (!t) return;
+      if (t.dataset.lfin) {
+        const [f, id] = t.dataset.lfin.split("/"); t.disabled = true; const famRef = fs.collection("listafurba").doc(f);
+        try { const r = await famRef.collection("lfRichieste").doc(id).get(); const nome = (r.exists && r.data().nome) || "";
+          const b = fs.batch(); b.set(fs.collection("listafurba").doc(fam).collection("membri").doc(id), { nome, ts: Date.now() }); b.set(famRef.collection("membri").doc(id), { nome, ts: Date.now(), vai: fam }); b.delete(famRef.collection("lfRichieste").doc(id)); await b.commit();
+        } catch (x) { alert("Non ci sono riuscita: controlla la connessione."); }
+        loadReq(); loadMem(); return;
+      }
       if (t.dataset.lfok || t.dataset.lfno) {
         const [f, id] = (t.dataset.lfok || t.dataset.lfno).split("/"); t.disabled = true;
         const famRef = fs.collection("listafurba").doc(f);
