@@ -1,4 +1,4 @@
-// Lista Furba – accesso solo su autorizzazione di Elisa.
+// Lista Furba – accesso solo su autorizzazione di Elisa o Fabio.
 // Ogni telefono riceve un'identità anonima (niente registrazione). Chi non è approvato vede solo
 // la richiesta di accesso; Elisa (amministratrice) approva o rifiuta da Altro → Accessi.
 (function () {
@@ -27,8 +27,8 @@
     const ref = fs.collection("listafurba").doc(fam).collection("lfRichieste").doc(uid);
     const draw = (sent, nome) => {
       const g = gate(sent
-        ? '<h1 style="font-size:26px;margin:0 0 8px">Richiesta inviata ✓</h1><p style="color:#5b6275;line-height:1.5">Elisa deve approvare l\'accesso di <b>' + esc(nome) + '</b>. Appena lo fa, la lista si apre da sola: puoi lasciare aperta questa pagina o tornare più tardi.</p>'
-        : '<h1 style="font-size:26px;margin:0 0 8px">🔒 Lista Furba è privata</h1><p style="color:#5b6275;line-height:1.5">Per usarla serve l\'autorizzazione di Elisa. Scrivi il tuo nome e invia la richiesta.</p><input id="lfnome" style="' + inp + '" placeholder="Il tuo nome" autocomplete="name" maxlength="50"><button id="lfask" style="' + btn + '">Chiedi accesso</button><p id="lferr" style="color:#B03A2E"></p>');
+        ? '<h1 style="font-size:26px;margin:0 0 8px">Richiesta inviata ✓</h1><p style="color:#5b6275;line-height:1.5">Elisa o Fabio devono approvare l\'accesso di <b>' + esc(nome) + '</b>. Appena approvano, la lista si apre da sola: puoi lasciare aperta questa pagina o tornare più tardi.</p>'
+        : '<h1 style="font-size:26px;margin:0 0 8px">🔒 Lista Furba è privata</h1><p style="color:#5b6275;line-height:1.5">Per usarla serve l\'autorizzazione di Elisa o Fabio. Scrivi il tuo nome e invia la richiesta.</p><input id="lfnome" style="' + inp + '" placeholder="Il tuo nome" autocomplete="name" maxlength="50"><button id="lfask" style="' + btn + '">Chiedi accesso</button><p id="lferr" style="color:#B03A2E"></p>');
       const b = g.querySelector("#lfask");
       if (b) b.onclick = async () => { const n = g.querySelector("#lfnome").value.trim(); if (!n) { g.querySelector("#lfnome").focus(); return; } b.disabled = true; try { await ref.set({ nome: n, ts: Date.now() }); draw(true, n); } catch (e) { b.disabled = false; g.querySelector("#lferr").textContent = "Non riesco a inviare: controlla la connessione e riprova."; } };
     };
@@ -71,7 +71,7 @@
     if (!window.__lfReady) return;
     await window.__lfReady;
     if (mode !== "new") { box.innerHTML = '<b>🔒 Accessi</b><p class="mute" style="margin:4px 0 0">Il controllo degli accessi si attiva dopo l\'ultimo passaggio su Firebase.</p>'; return; }
-    if (!isAdmin) { box.innerHTML = '<b>🔒 Lista privata</b><p class="mute" style="margin:4px 0 0">Solo Elisa può far entrare altre persone. Se qualcuno deve usarla, chiedilo a lei.</p>'; return; }
+    if (!isAdmin) { box.innerHTML = '<b>🔒 Lista privata</b><p class="mute" style="margin:4px 0 0">Solo Elisa e Fabio possono far entrare altre persone. Se qualcuno deve usarla, chiedilo a loro.</p>'; return; }
     box.innerHTML = '<b>🔒 Accessi</b><p class="mute" style="margin:4px 0 8px">Entra solo chi approvi tu. Un link inoltrato da altri porta solo a una richiesta qui sotto.</p><div id="lfreq">Carico…</div><div id="lfmem" style="margin-top:12px"></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn p" data-famlink="wa">Invia il link della tua lista</button><button class="btn" id="lfnew">Crea una lista separata</button></div><p class="mute" style="margin:8px 0 0;font-size:13px">Chi apre un link deve comunque essere approvato da te.</p>';
     const reqBox = box.querySelector("#lfreq"), memBox = box.querySelector("#lfmem");
     const loadReq = async () => {
