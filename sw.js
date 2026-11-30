@@ -1,5 +1,5 @@
 // Lista Furba: si apre anche senza rete; i volantini si aggiornano appena c'è connessione
-const CACHE = "listafurba-v12";
+const CACHE = "listafurba-v13";
 const FILES = ["./", "index.html", "config.js", "adapter.js", "accesso.js", "manifest.webmanifest", "icon-192.png", "volantini.json"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("listafurba") && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
