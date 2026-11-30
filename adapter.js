@@ -8,6 +8,10 @@
   let fam = (qs.get("f") || "").replace(/[^a-z0-9]/gi, "").toLowerCase();
   if (fam.length < 20) { try { fam = localStorage.getItem(LS) || ""; } catch (e) {} }
   if (fam.length < 20) fam = rnd(24);
+  // ogni lista ha la sua copia sul telefono: cambiare lista non deve mai mescolare o sovrascrivere i dati
+  try { const prev = localStorage.getItem(LS) || fam, old = localStorage.getItem("listafurba.v1");
+    if (old && !localStorage.getItem("listafurba.v1." + prev)) { localStorage.setItem("listafurba.v1." + prev, old); if (localStorage.getItem("listafurba.v1.dirty")) localStorage.setItem("listafurba.v1." + prev + ".dirty", "1"); }
+    localStorage.removeItem("listafurba.v1"); localStorage.removeItem("listafurba.v1.dirty"); } catch (e) {}
   try { localStorage.setItem(LS, fam); } catch (e) {}
   if (qs.get("f") !== fam) { qs.set("f", fam); history.replaceState(null, "", location.pathname + "?" + qs + location.hash); }
   const famLink = () => location.origin + location.pathname + "?f=" + fam;
