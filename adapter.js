@@ -29,11 +29,25 @@
   // documento della famiglia: listafurba/<codice>
   function famDoc() {
     const ref = fs ? fs.collection("listafurba").doc(fam) : null; let warned = false;
-    const fail = e => { if (!warned) { warned = true; banner(e && e.code === "permission-denied" ? "⚠️ La condivisione non è ancora attiva (regole Firebase da aggiornare): per ora i dati restano su questo telefono." : "📴 Senza rete: i dati restano su questo telefono e si sincronizzano appena torna la connessione."); } };
+    const fail = e => { if (!warned) { warned = true; banner(e && e.code === "permission-denied" ? "⚠️ Questo telefono non ha ancora l'accesso alla lista: i dati restano solo qui." : "📴 Senza rete: i dati restano su questo telefono e si sincronizzano appena torna la connessione."); } };
+    // storico: prima di scrivere sopra la lista condivisa, ne conserva la versione precedente (al massimo ogni 10 minuti,
+    // ma sempre se la nuova versione ha meno prodotti o meno liste): così niente si perde se un telefono sbaglia
+    let last = null, lastHist = 0;
+    const count = j => { try { const d = JSON.parse(j); return [(d.items || []).length, (d.lists || []).length]; } catch (e) { return [0, 0]; } };
+    const keep = d => { if (d && d.json) last = d; return d; };
+    const hist = async nuovo => {
+      if (!ref || !last || !last.json || last.json === nuovo.json) return;
+      const [ai, al] = count(last.json), [ni, nl] = count(nuovo.json);
+      if (ai === 0 && al <= 1) return;
+      if (Date.now() - lastHist < 600000 && ni >= ai && nl >= al) return;
+      lastHist = Date.now();
+      try { await ref.collection("storico").doc(String(Date.now())).set({ json: last.json, ts: last.ts || 0, by: last.by || "", salvato: Date.now() }); } catch (e) {}
+    };
     return {
-      get: () => ref ? ref.get().then(s => (s.exists ? s.data() : null)).catch(e => { fail(e); throw e; }) : Promise.reject(new Error("offline")),
-      set: d => { if (!ref) return Promise.resolve(); const n = (d.json || "").length; if (n > 950000) { banner("⚠️ I dati sono troppo grandi per la condivisione: elimina vecchi scontrini o volantini caricati."); return Promise.resolve(); } return ref.set(d).catch(e => { fail(e); throw e; }); },
-      onSnapshot: (next, bad) => ref ? ref.onSnapshot(s => next(s.exists ? s.data() : null), e => { fail(e); bad && bad(e); }) : () => {},
+      get: () => ref ? ref.get().then(s => keep(s.exists ? s.data() : null)).catch(e => { fail(e); throw e; }) : Promise.reject(new Error("offline")),
+      set: async d => { if (!ref) return; const n = (d.json || "").length; if (n > 950000) { banner("⚠️ I dati sono troppo grandi per la condivisione: elimina vecchi scontrini o volantini caricati."); return; }
+        await hist(d); await ref.set(d).catch(e => { fail(e); throw e; }); last = d; },
+      onSnapshot: (next, bad) => ref ? ref.onSnapshot(s => next(keep(s.exists ? s.data() : null)), e => { fail(e); bad && bad(e); }) : () => {},
     };
   }
   const empty = { docs: [], size: 0, empty: true };

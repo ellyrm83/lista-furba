@@ -8,8 +8,8 @@
   const qs = new URLSearchParams(location.search);
   const adminKey = qs.get("admin");
   if (adminKey) { qs.delete("admin"); history.replaceState(null, "", location.pathname + "?" + qs + location.hash); }
-  let uid = null, isAdmin = false, mode = "old", why = "";
-  window.__lfAccess = { get admin() { return isAdmin; }, get mode() { return mode; } };
+  let uid = null, isAdmin = false, mode = "old", why = "", writer = true;
+  window.__lfAccess = { get admin() { return isAdmin; }, get mode() { return mode; }, get writer() { return writer; } };
 
   const nomi = () => { let m = {}; try { m = JSON.parse(localStorage.getItem(NAMES) || "{}"); } catch (e) {} if (!m.pcwfe7rfda5cq9rshspv3ffu) m.pcwfe7rfda5cq9rshspv3ffu = "Mamma"; return m; };
   const nomeLista = f => f === fam ? "la tua lista" : (nomi()[f] ? "lista «" + nomi()[f] + "»" : "lista nuova (…" + f.slice(-5) + ")");
@@ -49,7 +49,8 @@
       try { await cfg.set({ admins: [uid], key: adminKey }); }
       catch (e) { try { await cfg.update({ admins: firebase.firestore.FieldValue.arrayUnion(uid), key: adminKey }); } catch (x) {} }
     }
-    try { await cfg.get({ source: "server" }); isAdmin = true; } catch (e) { isAdmin = false; }
+    // chi ha creato l'amministrazione (Elisa) è l'unica che cambia la lista condivisa; gli altri amministratori (Fabio) la ricevono e la modificano solo sul proprio telefono
+    try { const c = await cfg.get({ source: "server" }); isAdmin = true; const a = (c.data() || {}).admins || []; writer = a[0] === uid; } catch (e) { isAdmin = false; }
     mode = "new";
     if (isAdmin) { try { localStorage.setItem(OKKEY, "1"); } catch (e) {} return; }
     try { await fs.collection("listafurba").doc(fam).get({ source: "server" }); try { localStorage.setItem(OKKEY, "1"); } catch (e) {}
