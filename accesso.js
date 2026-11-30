@@ -8,7 +8,7 @@
   const qs = new URLSearchParams(location.search);
   const adminKey = qs.get("admin");
   if (adminKey) { qs.delete("admin"); history.replaceState(null, "", location.pathname + "?" + qs + location.hash); }
-  let uid = null, isAdmin = false, mode = "old";
+  let uid = null, isAdmin = false, mode = "old", why = "";
   window.__lfAccess = { get admin() { return isAdmin; }, get mode() { return mode; } };
 
   const nomi = () => { let m = {}; try { m = JSON.parse(localStorage.getItem(NAMES) || "{}"); } catch (e) {} if (!m.pcwfe7rfda5cq9rshspv3ffu) m.pcwfe7rfda5cq9rshspv3ffu = "Mamma"; return m; };
@@ -38,12 +38,12 @@
   }
 
   async function check() {
-    if (!fs || !app || !app.auth) return; // senza Firebase: funziona come prima, solo su questo telefono
+    if (!fs || !app || !app.auth) { why = "Firebase non caricato"; return; } // senza Firebase: funziona come prima, solo su questo telefono
     const auth = app.auth();
     try {
       const u = await new Promise(res => { const off = auth.onAuthStateChanged(x => { off(); res(x); }); });
       uid = (u || (await auth.signInAnonymously()).user).uid;
-    } catch (e) { return; } // accesso anonimo non ancora attivo in Firebase: resta il funzionamento di prima
+    } catch (e) { why = "accesso non verificabile (" + ((e && e.code) || "errore") + ")"; return; } // accesso anonimo non disponibile: resta il funzionamento di prima
     const cfg = fs.collection("listafurba_admin").doc("config");
     if (adminKey) {
       try { await cfg.set({ admins: [uid], key: adminKey }); }
@@ -73,9 +73,10 @@
     box.dataset.filled = "1";
     if (!window.__lfReady) return;
     await window.__lfReady;
-    if (mode !== "new") { box.innerHTML = '<b>🔒 Accessi</b><p class="mute" style="margin:4px 0 0">Il controllo degli accessi si attiva dopo l\'ultimo passaggio su Firebase.</p>'; return; }
-    if (!isAdmin) { box.innerHTML = '<b>🔒 Lista privata</b><p class="mute" style="margin:4px 0 0">Solo Elisa e Fabio possono far entrare altre persone. Se qualcuno deve usarla, chiedilo a loro.</p>'; return; }
-    box.innerHTML = '<b>🔒 Accessi</b><p class="mute" style="margin:4px 0 8px">Entra solo chi approvi tu. Un link inoltrato da altri porta solo a una richiesta qui sotto.</p><div id="lfreq">Carico…</div><div id="lfmem" style="margin-top:12px"></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn p" data-famlink="wa">Invia il link della tua lista</button><button class="btn" id="lfnew">Crea una lista separata</button></div><p class="mute" style="margin:8px 0 0;font-size:13px">Chi apre un link deve comunque essere approvato da te.</p>';
+    const sig = '<p class="mute" style="margin:8px 0 0;font-size:12px">Lista …' + esc(fam.slice(-5)) + (uid ? ' · telefono …' + esc(uid.slice(-5)) : '') + '</p>';
+    if (mode !== "new") { box.innerHTML = '<b>🔒 Accessi</b><p class="mute" style="margin:4px 0 0">Non riesco a verificare l\'accesso: ' + esc(why || "motivo sconosciuto") + '. Chiudi e riapri l\'app.</p>' + sig; return; }
+    if (!isAdmin) { box.innerHTML = '<b>🔒 Lista privata</b><p class="mute" style="margin:4px 0 0">Solo Elisa e Fabio possono far entrare altre persone. Se qualcuno deve usarla, chiedilo a loro.</p>' + sig; return; }
+    box.innerHTML = sig.replace('margin:8px 0 0','margin:0 0 6px') + '<b>🔒 Accessi</b><p class="mute" style="margin:4px 0 8px">Entra solo chi approvi tu. Un link inoltrato da altri porta solo a una richiesta qui sotto.</p><div id="lfreq">Carico…</div><div id="lfmem" style="margin-top:12px"></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn p" data-famlink="wa">Invia il link della tua lista</button><button class="btn" id="lfnew">Crea una lista separata</button></div><p class="mute" style="margin:8px 0 0;font-size:13px">Chi apre un link deve comunque essere approvato da te.</p>';
     const reqBox = box.querySelector("#lfreq"), memBox = box.querySelector("#lfmem");
     const loadReq = async () => {
       try {
