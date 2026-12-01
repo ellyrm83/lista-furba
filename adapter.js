@@ -74,7 +74,7 @@
 
   // senza Claude non c'è la lettura delle foto: nascondo i pulsanti che la usano
   document.documentElement.classList.add("lf-solo");
-  const st = document.createElement("style"); st.textContent = ".lf-solo [data-sread],.lf-solo #rnew,.lf-solo #acam{display:none!important}"; document.head.appendChild(st);
+  const st = document.createElement("style"); st.textContent = ".lf-solo [data-sread],.lf-solo #acam{display:none!important}"; document.head.appendChild(st);
   window.claude = { standalone: true, use: async n => n === "db" ? (window.__lfReady || Promise.resolve()).then(() => db) : n === "downloads" ? downloads : n === "user" ? user : n === "dictation" ? dictation : null };
 
   // pulsante "Link per la famiglia"
