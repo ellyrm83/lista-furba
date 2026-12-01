@@ -6,8 +6,11 @@
   const OKKEY = "listafurba.ok." + fam, NAMES = "listafurba.nomiListe";
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const qs = new URLSearchParams(location.search);
-  const adminKey = qs.get("admin");
-  if (adminKey) { try { localStorage.setItem("listafurba.adminKey", adminKey); } catch (e) {} qs.delete("admin"); history.replaceState(null, "", location.pathname + "?" + qs + location.hash); }
+  // Elisa: la sua chiave resta nell'indirizzo del suo telefono, così l'app salvata sulla Home (che su iPhone ha una memoria separata da Safari)
+  // la riconosce subito come amministratrice, senza chiedere nome né approvazione
+  let adminKey = qs.get("admin");
+  if (adminKey) { try { localStorage.setItem("listafurba.adminKey", adminKey); } catch (e) {} }
+  else { try { adminKey = localStorage.getItem("listafurba.adminKey") || null; } catch (e) {} if (adminKey) { qs.set("admin", adminKey); history.replaceState(null, "", location.pathname + "?" + qs + location.hash); } }
   let uid = null, isAdmin = false, mode = "old", why = "", writer = true;
   window.__lfAccess = { get admin() { return isAdmin; }, get mode() { return mode; }, get writer() { return writer; } };
 
@@ -45,12 +48,14 @@
       uid = (u || (await auth.signInAnonymously()).user).uid;
     } catch (e) { why = "accesso non verificabile (" + ((e && e.code) || "errore") + ")"; return; } // accesso anonimo non disponibile: resta il funzionamento di prima
     const cfg = fs.collection("listafurba_admin").doc("config");
-    if (adminKey) {
-      try { await cfg.set({ admins: [uid], key: adminKey }); }
-      catch (e) { try { await cfg.update({ admins: firebase.firestore.FieldValue.arrayUnion(uid), key: adminKey }); } catch (x) {} }
+    // già amministratrice su questo telefono/app? altrimenti, se c'è la chiave, mi aggiungo (senza togliere gli altri amministratori)
+    try { await cfg.get({ source: "server" }); isAdmin = true; } catch (e) { isAdmin = false; }
+    if (!isAdmin && adminKey) {
+      try { await cfg.update({ admins: firebase.firestore.FieldValue.arrayUnion(uid), key: adminKey }); }
+      catch (e) { if (e && e.code === "not-found") { try { await cfg.set({ admins: [uid], key: adminKey }); } catch (x) {} } }
+      try { await cfg.get({ source: "server" }); isAdmin = true; } catch (e) { isAdmin = false; }
     }
-    // chi ha creato l'amministrazione (Elisa) è l'unica che cambia la lista condivisa; gli altri amministratori (Fabio) la ricevono e la modificano solo sul proprio telefono
-    try { const c = await cfg.get({ source: "server" }); isAdmin = true; writer = true; } catch (e) { isAdmin = false; }
+    if (isAdmin) writer = true;
     mode = "new";
     if (isAdmin) { try { localStorage.setItem(OKKEY, "1"); } catch (e) {} return; }
     try { await fs.collection("listafurba").doc(fam).get({ source: "server" }); try { localStorage.setItem(OKKEY, "1"); } catch (e) {}

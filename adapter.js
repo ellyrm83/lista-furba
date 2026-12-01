@@ -19,7 +19,13 @@
   const famLink = () => location.origin + location.pathname + "?f=" + fam;
   window.__famLink = famLink;
   // icona sulla schermata Home: si apre sempre con il codice della famiglia (su iPhone ha una memoria separata da Safari)
-  const fixManifest = () => { const l = document.querySelector('link[rel="manifest"]'); if (l) l.href = "manifest.webmanifest?f=" + fam; };
+  // icona sulla Home / sul desktop: si apre sempre con il codice famiglia e, sul telefono di Elisa, con la sua chiave di amministratrice
+  const fixManifest = () => { const l = document.querySelector('link[rel="manifest"]'); if (!l) return;
+    let key = ""; try { key = qs.get("admin") || localStorage.getItem("listafurba.adminKey") || ""; } catch (e) {}
+    const abs = p => new URL(p, location.href).href, start = location.pathname + "?f=" + fam + (key ? "&admin=" + encodeURIComponent(key) : "");
+    const m = { name: "Lista Furba", short_name: "Lista Furba", id: location.pathname + "?f=" + fam, start_url: abs(start), scope: abs("./"), display: "standalone", background_color: "#f6f4ef", theme_color: "#1F2A4D",
+      icons: [{ src: abs("icon-192.png"), sizes: "192x192", type: "image/png", purpose: "any" }, { src: abs("icon-512.png"), sizes: "512x512", type: "image/png", purpose: "any" }, { src: abs("icon-512.png"), sizes: "512x512", type: "image/png", purpose: "maskable" }] };
+    try { l.href = URL.createObjectURL(new Blob([JSON.stringify(m)], { type: "application/manifest+json" })); } catch (e) { l.href = "manifest.webmanifest?f=" + fam; } };
   document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", fixManifest) : fixManifest();
 
   let fs = null;
