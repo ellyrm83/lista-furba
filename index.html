@@ -466,7 +466,7 @@ Rispondi SOLO con JSON: {"negozio": string|null, "data": "AAAA-MM-GG"|null, "tot
 "prezzo" è l'importo della riga in euro (già moltiplicato per la quantità; per gli sconti in riga separata usa un numero negativo e descrizione "Sconto ..."). Non includere subtotali, resto, pagamenti, IVA. Punto per i decimali.`;
 // lettura scontrino senza Claude: OCR nel telefono (Tesseract, italiano) e poi interpretazione delle righe
 let TESS=null;function loadTess(){return TESS||(TESS=new Promise((ok,ko)=>{if(window.Tesseract)return ok(window.Tesseract);const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';sc.onload=()=>ok(window.Tesseract);sc.onerror=()=>{TESS=null;ko({code:'net'})};document.head.appendChild(sc)}))}
-async function ocrPrep(file){const bmp=await createImageBitmap(file);const k=Math.min(1,2000/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);const x=c.getContext('2d');x.drawImage(bmp,0,0,c.width,c.height);const im=x.getImageData(0,0,c.width,c.height),d=im.data;for(let i=0;i<d.length;i+=4){let g=.299*d[i]+.587*d[i+1]+.114*d[i+2];g=Math.max(0,Math.min(255,(g-128)*1.6+150));d[i]=d[i+1]=d[i+2]=g}x.putImageData(im,0,0);return c}
+async function ocrPrep(file){const bmp=await createImageBitmap(file);let k=Math.min(2,1800/bmp.width);if(bmp.height*k>9000)k=9000/bmp.height;const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);const x=c.getContext('2d');x.drawImage(bmp,0,0,c.width,c.height);const im=x.getImageData(0,0,c.width,c.height),d=im.data;for(let i=0;i<d.length;i+=4){let g=.299*d[i]+.587*d[i+1]+.114*d[i+2];g=Math.max(0,Math.min(255,(g-128)*1.6+150));d[i]=d[i+1]=d[i+2]=g}x.putImageData(im,0,0);return c}
 async function ocrReceipt(file){const T=await loadTess();const w=await T.createWorker('ita');try{await w.setParameters({preserve_interword_spaces:'1'});const r=await w.recognize(await ocrPrep(file));return parseReceipt(r.data.text||'')}finally{try{await w.terminate()}catch(e){}}}
 function parseReceipt(txt){const L=txt.split(/\n/).map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean);const R={negozio:null,data:null,totale:null,righe:[]};
 const chains=[...shopList().sort((a,b)=>b.length-a.length),'Carrefour','Conad','Todis','Pim','Effepiù','Effepiu','Decò','Deco','Lidl','Eurospin','Coop','Esselunga','Pam','Tigre','Despar','Elite','Crai','Sigma','Gros','Dok','MD','Penny','Aldi','Iper','Simply','Panorama','Tuodì','Prix','Ipercoop','Famila','Sole 365'];
@@ -477,7 +477,11 @@ const num=x=>parseFloat(String(x).replace(/\s/g,'').replace(',','.')),near=(a,b)
 const applyQ=(row,Q)=>{row.quantita=Q.n;row.unita=Q.u;if(Q.tot!=null)row.prezzo=Q.tot;else if(Q.unit!=null&&Q.n!==1&&near(row.prezzo,Q.unit))row.prezzo=r2(Q.n*Q.unit)};
 const fits=(row,Q)=>row&&row.prezzo>0&&row.quantita==null&&(near(row.prezzo,Q.tot)||near(row.prezzo,r2(Q.n*(Q.unit||0)))||near(row.prezzo,Q.unit));
 const T=[];let started=false;
-for(const l of L){if(/^\s*totale\b|^\s*tot\.?\s*complessivo|^\s*totale\s*(euro|€)/i.test(l)&&!/sub/i.test(l)){const m=l.match(/(\d{1,4}[.,]\s?\d{2})/);if(m&&R.totale==null)R.totale=num(m[1]);if(started)break;continue}
+const TC=[],TP=[];let ended=false;
+for(const l of L){const am=[...l.matchAll(/(\d{1,4}[.,]\s?\d{2})/g)].map(x=>num(x[1]));
+if(/tot/i.test(l)&&!/sub|scont|rispar|pezz|artic|iva|punti|buon|resto|promo|bollin/i.test(l)&&/^\W*tot/i.test(l)){if(am.length)TC.push({v:am[am.length-1],c:/compless|euro|€|pagare/i.test(l)});if(started)ended=true;continue}
+if(/pagamento\s*(elettronico|carta|bancomat|pos)|importo\s*pagato|carta\s*di\s*credito|bancomat|satispay/i.test(l)&&am.length){TP.push(am[am.length-1]);continue}
+if(ended||/^\W*(subtot|tot\.?\s*scont|totale\s*scont|hai\s*rispar|risparmio)/i.test(l))continue;
 const qm=l.match(/^(?:n\.?\s*|nr\.?\s*)?(\d+(?:[.,]\d+)?)\s*(kg|pz\.?|nr\.?)?\s*[xX*]\s*(\d{1,4}[.,]\s?\d{2})\s*(?:€|eur)?\s*(\/\s*(?:kg|pz))?(?:\s+(\d{1,4}[.,]\s?\d{2}))?/i);
 if(qm&&!/[a-zà-ù]{4,}/i.test(l.replace(/kg|pz|nr|eur|x/gi,''))){T.push({t:'q',Q:{n:num(qm[1]),u:/kg/i.test((qm[2]||'')+(qm[4]||''))||/[.,]\d{3}\b/.test(qm[1])?'kg':'pz',unit:num(qm[3]),tot:qm[5]?num(qm[5]):null}});continue}
 const kg=l.match(/^(\d+[.,]\d{1,3})\s*kg\b/i);if(kg&&!/[a-zà-ù]{4,}/i.test(l.replace(/kg|eur|x/gi,''))){T.push({t:'q',Q:{n:num(kg[1]),u:'kg',unit:null,tot:null}});continue}
@@ -489,6 +493,7 @@ if(desc.replace(/[^a-zA-ZÀ-ÿ]/g,'').length<2)continue;started=true;const sc=sp
 let vb=0,va=0;T.forEach((x,k)=>{if(x.t!=='q')return;const nx=T[k+1]&&T[k+1].t==='i'?T[k+1].row:null,pv=T[k-1]&&T[k-1].t==='i'?T[k-1].row:null;const sc=r=>!r?0:near(r.prezzo,x.Q.tot)||near(r.prezzo,r2(x.Q.n*(x.Q.unit||0)))?2:near(r.prezzo,x.Q.unit)?1:0;vb+=sc(nx);va+=sc(pv)});const after=va>vb;
 T.forEach((x,k)=>{if(x.t!=='q')return;const nx=T[k+1]&&T[k+1].t==='i'?T[k+1].row:null,pv=T[k-1]&&T[k-1].t==='i'?T[k-1].row:null;const a=after?pv:nx,b=after?nx:pv;const tg=a&&a.quantita==null&&a.prezzo>0?a:fits(b,x.Q)?b:null;if(tg)applyQ(tg,x.Q)});
 T.forEach(x=>{if(x.t==='i')R.righe.push(x.row)});
+{const c=TC.find(x=>x.c);R.totale=c?c.v:TC.length?Math.max(...TC.map(x=>x.v)):TP.length?Math.max(...TP):null;if(R.totale!=null&&TP.length&&!TP.some(v=>near(v,R.totale))&&Math.max(...TP)>R.totale)R.totale=Math.max(...TP)}
 return R}
 // PDF: se ha il testo (scontrino digitale) lo leggo direttamente, altrimenti trasformo le pagine in immagini
 let PDFJS=null;function loadPdf(){return PDFJS||(PDFJS=new Promise((ok,ko)=>{if(window.pdfjsLib)return ok(window.pdfjsLib);const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js';sc.onload=()=>{window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';ok(window.pdfjsLib)};sc.onerror=()=>{PDFJS=null;ko({code:'net'})};document.head.appendChild(sc)}))}
