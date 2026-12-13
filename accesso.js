@@ -26,7 +26,15 @@
   const btn = "min-height:52px;width:100%;border-radius:14px;border:0;background:#1F2A4D;color:#fff;font-size:17px;font-weight:700;margin-top:12px";
   const inp = "min-height:52px;width:100%;box-sizing:border-box;border-radius:14px;border:1px solid #d9d4cb;background:#fff;padding:0 14px;font-size:17px;margin-top:8px";
 
-  function goTo(v) { try { localStorage.setItem("listafurba.famiglia", v); localStorage.setItem("listafurba.ok." + v, "1"); } catch (e) {} location.replace(location.pathname + "?f=" + v); }
+  // freno ai ricaricamenti: al massimo 2 ogni 20 secondi, così la pagina non "trema" ricaricandosi all'infinito
+  function safeGo(why, fn) {
+    let a = []; const now = Date.now();
+    try { a = JSON.parse(sessionStorage.getItem("lf.reloads") || "[]").filter(x => now - x.t < 20000); } catch (e) {}
+    if (a.length >= 2) { window.__lfLoop = why; return false; }
+    a.push({ t: now, why }); try { sessionStorage.setItem("lf.reloads", JSON.stringify(a)); } catch (e) {}
+    fn(); return true;
+  }
+  function goTo(v) { try { localStorage.setItem("listafurba.famiglia", v); localStorage.setItem("listafurba.ok." + v, "1"); } catch (e) {} safeGo("passaggio alla lista …" + v.slice(-5), () => location.replace(location.pathname + "?f=" + v + location.hash)); }
   function askScreen() {
     const ref = fs.collection("listafurba").doc(fam).collection("lfRichieste").doc(uid);
     const draw = (sent, nome) => {
@@ -37,7 +45,7 @@
       if (b) b.onclick = async () => { const n = g.querySelector("#lfnome").value.trim(); if (!n) { g.querySelector("#lfnome").focus(); return; } b.disabled = true; try { await ref.set({ nome: n, ts: Date.now() }); draw(true, n); } catch (e) { b.disabled = false; g.querySelector("#lferr").textContent = "Non riesco a inviare: controlla la connessione e riprova."; } };
     };
     ref.get().then(s => draw(s.exists, s.exists ? s.data().nome : ""), () => draw(false));
-    fs.collection("listafurba").doc(fam).collection("membri").doc(uid).onSnapshot(s => { if (s.exists) { const v = (s.data() || {}).vai; if (v && v !== fam) { goTo(v); return; } try { localStorage.setItem(OKKEY, "1"); } catch (e) {} location.reload(); } }, () => {});
+    fs.collection("listafurba").doc(fam).collection("membri").doc(uid).onSnapshot(s => { if (s.exists) { const v = (s.data() || {}).vai; if (v && v !== fam) { goTo(v); return; } try { localStorage.setItem(OKKEY, "1"); } catch (e) {} if (!safeGo("accesso approvato", () => location.reload())) gate('<h1 style="font-size:24px;margin:0 0 8px">Accesso approvato</h1><p style="color:#5b6275">Firebase però non mi fa ancora aprire la lista. Chiudi l\'app e riaprila tra qualche minuto.</p>'); } }, () => {});
   }
 
   async function check() {

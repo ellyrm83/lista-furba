@@ -4,6 +4,11 @@
 (function () {
   // se qualcosa si rompe, lo mostro in basso (così si può mandare a Claude) invece di lasciare la pagina bianca
   addEventListener("error", e => { try { let b = document.getElementById("lferr"); if (!b) { b = document.createElement("div"); b.id = "lferr"; b.style.cssText = "position:fixed;left:8px;right:8px;top:8px;z-index:2000;background:#F7E0DE;color:#7A2A20;border-radius:12px;padding:8px 12px;font:12px system-ui"; b.onclick = () => b.remove(); (document.body || document.documentElement).appendChild(b); } b.textContent = "Errore: " + (e.message || "") + " (" + String(e.filename || "").split("/").pop() + ":" + (e.lineno || "") + ")"; } catch (x) {} });
+  // spia: se la pagina si ricarica da sola più di 3 volte in 15 secondi lo scrivo in alto, con il motivo se lo conosco
+  try { const now = Date.now(); const a = JSON.parse(sessionStorage.getItem("lf.loads") || "[]").filter(t => now - t < 15000); a.push(now); sessionStorage.setItem("lf.loads", JSON.stringify(a));
+    if (a.length > 3) { let why = []; try { why = JSON.parse(sessionStorage.getItem("lf.reloads") || "[]").map(x => x.why); } catch (e) {}
+      const show = () => { const b = document.createElement("div"); b.style.cssText = "position:fixed;left:8px;right:8px;top:8px;z-index:2000;background:#F7E0DE;color:#7A2A20;border-radius:12px;padding:8px 12px;font:12px system-ui"; b.onclick = () => b.remove(); b.textContent = "L'app si è ricaricata da sola " + a.length + " volte in 15 secondi. Motivo: " + (why.length ? why.join(", ") : "sconosciuto (forse memoria del telefono)") + ". Fai uno screenshot e mandalo a Claude."; document.body.appendChild(b); };
+      document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", show) : show(); } } catch (e) {}
   const LS = "listafurba.famiglia";
   const rnd = n => { const a = new Uint8Array(n); crypto.getRandomValues(a); return Array.from(a, b => "abcdefghijkmnpqrstuvwxyz23456789"[b % 32]).join(""); };
   const qs = new URLSearchParams(location.search);
