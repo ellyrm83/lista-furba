@@ -1,10 +1,45 @@
-    // Lista Furba: la spesa di famiglia. Si legge e si scrive solo conoscendo il codice segreto del link (min. 20 caratteri);
-    // non si possono elencare i codici né cancellare i dati.
+// REGOLE FIREBASE DI LISTA FURBA (progetto inturno-f5504, stesse regole di InTurno).
+// Vanno DENTRO "match /databases/{database}/documents { ... }", subito prima delle ultime due }.
+// ATTENZIONE: se si ripubblicano le regole di InTurno, questi blocchi devono restare, altrimenti
+// Lista Furba non riconosce più nessun telefono (è successo il 3 dicembre 2026).
+
+    // ——— Lista Furba: ACCESSI (ripristino) ———
+    function lfAdmin() {
+      return request.auth != null
+        && request.auth.uid in get(/databases/$(database)/documents/listafurba_admin/config).data.admins;
+    }
+    function lfMember(fam) {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/listafurba/$(fam)/membri/$(request.auth.uid));
+    }
+    match /listafurba_admin/config {
+      allow get: if lfAdmin();
+      allow update: if request.auth != null
+        && request.resource.data.key == resource.data.key
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['admins'])
+        && request.resource.data.admins.hasAll(resource.data.admins);
+    }
     match /listafurba/{fam} {
-      allow get: if fam.size() >= 20;
-      allow create, update: if fam.size() >= 20
+      allow get: if fam.size() >= 20 && (lfAdmin() || lfMember(fam));
+      allow create, update: if fam.size() >= 20 && (lfAdmin() || lfMember(fam))
         && request.resource.data.keys().hasOnly(['json', 'ts', 'by'])
         && request.resource.data.json is string && request.resource.data.json.size() < 1000000;
+      match /storico/{id} {
+        allow read, create: if lfAdmin() || lfMember(fam);
+      }
+      match /membri/{uid} {
+        allow get: if request.auth != null && (request.auth.uid == uid || lfAdmin());
+        allow list, create, update, delete: if lfAdmin();
+      }
+      match /lfRichieste/{uid} {
+        allow get: if request.auth != null && (request.auth.uid == uid || lfAdmin());
+        allow create, update: if request.auth != null && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['nome', 'ts']);
+        allow delete: if lfAdmin();
+      }
+    }
+    match /{path=**}/lfRichieste/{rid} {
+      allow read: if lfAdmin();
     }
 
     // ——— Lista Furba: INVITI (come InTurno) ———
