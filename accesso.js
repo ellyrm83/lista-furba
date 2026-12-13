@@ -72,6 +72,9 @@
     catch (e) {
       if (e && e.code === "permission-denied") {
         // regole nuove attive e questo telefono non è approvato
+        // se questo telefono ha già la sua copia della lista, la mostro comunque (i dati sono già qui): niente blocco
+        let local = null; try { local = localStorage.getItem("listafurba.v1." + fam); } catch (x) {}
+        if (local && local.length > 50) { why = "questo telefono non è riconosciuto da Firebase: lista solo su questo telefono"; return; }
         try { localStorage.removeItem(OKKEY); } catch (x) {}
         askScreen(); return new Promise(() => {}); // l'app non carica i dati finché non è approvato
       }
