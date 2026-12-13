@@ -72,7 +72,8 @@
       if (!ok) { gate('<h1 style="font-size:24px;margin:0 0 8px">Serve la connessione</h1><p style="color:#5b6275">La prima volta Lista Furba deve collegarsi a internet per verificare l\'accesso.</p><button style="' + btn + '" onclick="location.reload()">Riprova</button>'); return new Promise(() => {}); }
     }
   }
-  window.__lfReady = check();
+  // se Firebase non risponde (succede sull'icona della Home di iPhone), dopo 8 secondi l'app parte comunque con i dati del telefono
+  window.__lfReady = Promise.race([check(), new Promise(r => setTimeout(() => { if (mode !== "new") why = why || "Firebase non risponde"; r(); }, 8000))]);
 
   // ——— pannello Accessi (solo amministratrice) dentro Altro ———
   async function fillPanel(box) {
