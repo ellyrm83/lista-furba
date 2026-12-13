@@ -20,6 +20,8 @@
     if (old && !localStorage.getItem("listafurba.v1." + prev)) { localStorage.setItem("listafurba.v1." + prev, old); if (localStorage.getItem("listafurba.v1.dirty")) localStorage.setItem("listafurba.v1." + prev + ".dirty", "1"); }
     localStorage.removeItem("listafurba.v1"); localStorage.removeItem("listafurba.v1.dirty"); } catch (e) {}
   try { localStorage.setItem(LS, fam); } catch (e) {}
+  // invito (come InTurno): resta salvato per questa lista, così anche l'app aggiunta alla Home entra da sola
+  { const inv = (qs.get("inv") || "").replace(/[^a-z0-9]/gi, "").toLowerCase(); if (inv.length >= 20) { try { localStorage.setItem("listafurba.inv." + fam, inv); } catch (e) {} } }
   if (qs.get("f") !== fam) { qs.set("f", fam); history.replaceState(null, "", location.pathname + "?" + qs + location.hash); }
   const famLink = () => location.origin + location.pathname + "?f=" + fam;
   window.__famLink = famLink;
@@ -27,7 +29,8 @@
   // icona sulla Home / sul desktop: si apre sempre con il codice famiglia e, sul telefono di Elisa, con la sua chiave di amministratrice
   const fixManifest = () => { const l = document.querySelector('link[rel="manifest"]'); if (!l) return;
     let key = ""; try { key = qs.get("admin") || localStorage.getItem("listafurba.adminKey") || ""; } catch (e) {}
-    const abs = p => new URL(p, location.href).href, start = location.pathname + "?f=" + fam + (key ? "&admin=" + encodeURIComponent(key) : "");
+    let inv = ""; try { inv = localStorage.getItem("listafurba.inv." + fam) || ""; } catch (e) {}
+    const abs = p => new URL(p, location.href).href, start = location.pathname + "?f=" + fam + (key ? "&admin=" + encodeURIComponent(key) : "") + (inv && !key ? "&inv=" + inv : "");
     const m = { name: "Lista Furba", short_name: "Lista Furba", id: location.pathname + "?f=" + fam, start_url: abs(start), scope: abs("./"), display: "standalone", background_color: "#f6f4ef", theme_color: "#1F2A4D",
       icons: [{ src: abs("icon-192.png"), sizes: "192x192", type: "image/png", purpose: "any" }, { src: abs("icon-512.png"), sizes: "512x512", type: "image/png", purpose: "any" }, { src: abs("icon-512.png"), sizes: "512x512", type: "image/png", purpose: "maskable" }] };
     try { l.href = URL.createObjectURL(new Blob([JSON.stringify(m)], { type: "application/manifest+json" })); } catch (e) { l.href = "manifest.webmanifest?f=" + fam; } };

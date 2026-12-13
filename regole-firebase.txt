@@ -6,3 +6,33 @@
         && request.resource.data.keys().hasOnly(['json', 'ts', 'by'])
         && request.resource.data.json is string && request.resource.data.json.size() < 1000000;
     }
+
+    // ——— Lista Furba: INVITI (come InTurno) ———
+    // Da AGGIUNGERE in Firebase → Firestore Database → Regole, subito prima delle ultime due }, SENZA togliere niente di quello che c'è già.
+    // Chi apre il link d'invito entra subito nella sua lista, senza approvazione. Ogni invito vale per una sola lista,
+    // al massimo 3 telefoni/app e 14 giorni. Gli inviti li creano solo Elisa e Fabio (amministratori).
+    match /listafurba_inviti/{inv} {
+      allow get: if request.auth != null && inv.size() >= 20;
+      allow create: if request.auth != null && inv.size() >= 20
+        && request.auth.uid in get(/databases/$(database)/documents/listafurba_admin/config).data.admins
+        && request.resource.data.keys().hasOnly(['fam', 'nome', 'usi', 'max', 'scade', 'ts'])
+        && request.resource.data.fam is string && request.resource.data.fam.size() >= 20
+        && request.resource.data.usi == 0
+        && request.resource.data.max is int && request.resource.data.max <= 5;
+      allow delete: if request.auth != null
+        && request.auth.uid in get(/databases/$(database)/documents/listafurba_admin/config).data.admins;
+      allow update: if request.auth != null
+        && resource.data.usi < resource.data.max
+        && request.time.toMillis() < resource.data.scade
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usi'])
+        && request.resource.data.usi == resource.data.usi + 1
+        && existsAfter(/databases/$(database)/documents/listafurba/$(resource.data.fam)/membri/$(request.auth.uid));
+    }
+    match /listafurba/{fam}/membri/{uid} {
+      allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['nome', 'ts', 'invito'])
+        && request.resource.data.invito is string && request.resource.data.invito.size() >= 20
+        && get(/databases/$(database)/documents/listafurba_inviti/$(request.resource.data.invito)).data.fam == fam
+        && getAfter(/databases/$(database)/documents/listafurba_inviti/$(request.resource.data.invito)).data.usi
+           == get(/databases/$(database)/documents/listafurba_inviti/$(request.resource.data.invito)).data.usi + 1;
+    }

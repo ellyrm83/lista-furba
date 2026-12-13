@@ -35,12 +35,30 @@
     fn(); return true;
   }
   function goTo(v) { try { localStorage.setItem("listafurba.famiglia", v); localStorage.setItem("listafurba.ok." + v, "1"); } catch (e) {} safeGo("passaggio alla lista …" + v.slice(-5), () => location.replace(location.pathname + "?f=" + v + location.hash)); }
+  // invito: chi apre un link d'invito valido entra subito nella sua lista, senza approvazione (come InTurno)
+  let invNote = "";
+  async function joinInvite() {
+    let inv = ""; try { inv = localStorage.getItem("listafurba.inv." + fam) || ""; } catch (e) {}
+    if (inv.length < 20 || !uid) return false;
+    const iref = fs.collection("listafurba_inviti").doc(inv);
+    try {
+      const s = await iref.get(); if (!s.exists) { invNote = "Questo invito non esiste più."; return false; }
+      const d = s.data() || {};
+      if (d.fam !== fam) return false;
+      if ((d.usi || 0) >= (d.max || 0) || Date.now() > (d.scade || 0)) { invNote = "Questo invito è scaduto o è già stato usato."; return false; }
+      const b = fs.batch();
+      b.set(fs.collection("listafurba").doc(fam).collection("membri").doc(uid), { nome: d.nome || "", ts: Date.now(), invito: inv });
+      b.update(iref, { usi: (d.usi || 0) + 1 });
+      await b.commit();
+      return true;
+    } catch (e) { return false; } // inviti non attivi o non validi: resta la richiesta di accesso
+  }
   function askScreen() {
     const ref = fs.collection("listafurba").doc(fam).collection("lfRichieste").doc(uid);
     const draw = (sent, nome) => {
       const g = gate(sent
         ? '<h1 style="font-size:26px;margin:0 0 8px">Richiesta inviata ✓</h1><p style="color:#5b6275;line-height:1.5">Elisa o Fabio devono approvare l\'accesso di <b>' + esc(nome) + '</b>. Appena approvano, la lista si apre da sola: puoi lasciare aperta questa pagina o tornare più tardi.</p>'
-        : '<h1 style="font-size:26px;margin:0 0 8px">🔒 Lista Furba è privata</h1><p style="color:#5b6275;line-height:1.5">Per usarla serve l\'autorizzazione di Elisa o Fabio. Scrivi il tuo nome e invia la richiesta.</p><input id="lfnome" style="' + inp + '" placeholder="Il tuo nome" autocomplete="name" maxlength="50"><button id="lfask" style="' + btn + '">Chiedi accesso</button><p id="lferr" style="color:#B03A2E"></p>');
+        : '<h1 style="font-size:26px;margin:0 0 8px">🔒 Lista Furba è privata</h1>' + (invNote ? '<p style="color:#7A2A20;line-height:1.5">' + esc(invNote) + '</p>' : '') + '<p style="color:#5b6275;line-height:1.5">Per usarla serve l\'autorizzazione di Elisa o Fabio. Scrivi il tuo nome e invia la richiesta.</p><input id="lfnome" style="' + inp + '" placeholder="Il tuo nome" autocomplete="name" maxlength="50"><button id="lfask" style="' + btn + '">Chiedi accesso</button><p id="lferr" style="color:#B03A2E"></p>');
       const b = g.querySelector("#lfask");
       if (b) b.onclick = async () => { const n = g.querySelector("#lfnome").value.trim(); if (!n) { g.querySelector("#lfnome").focus(); return; } b.disabled = true; try { await ref.set({ nome: n, ts: Date.now() }); draw(true, n); } catch (e) { b.disabled = false; g.querySelector("#lferr").textContent = "Non riesco a inviare: controlla la connessione e riprova."; } };
     };
@@ -72,6 +90,8 @@
     catch (e) {
       if (e && e.code === "permission-denied") {
         // regole nuove attive e questo telefono non è approvato
+        // invito valido: entra subito (prima di tutto, così il telefono resta registrato)
+        if (await joinInvite()) { try { localStorage.setItem(OKKEY, "1"); } catch (x) {} return; }
         // se questo telefono ha già la sua copia della lista, la mostro comunque (i dati sono già qui): niente blocco
         let local = null; try { local = localStorage.getItem("listafurba.v1." + fam); } catch (x) {}
         if (local && local.length > 50) { why = "questo telefono non è riconosciuto da Firebase: lista solo su questo telefono"; return; }
@@ -94,7 +114,7 @@
     const sig = '<p class="mute" style="margin:8px 0 0;font-size:12px">Lista …' + esc(fam.slice(-5)) + (uid ? ' · telefono …' + esc(uid.slice(-5)) : '') + '</p>';
     if (mode !== "new") { box.innerHTML = '<b>🔒 Accessi</b><p class="mute" style="margin:4px 0 0">Non riesco a verificare l\'accesso: ' + esc(why || "motivo sconosciuto") + '. Chiudi e riapri l\'app.</p>' + sig; return; }
     if (!isAdmin) { box.innerHTML = '<b>🔒 Lista privata</b><p class="mute" style="margin:4px 0 0">Solo Elisa e Fabio possono far entrare altre persone. Se qualcuno deve usarla, chiedilo a loro.</p>' + sig; return; }
-    box.innerHTML = sig.replace('margin:8px 0 0','margin:0 0 6px') + '<b>🔒 Accessi</b><p class="mute" style="margin:4px 0 8px">Entra solo chi approvi tu. Un link inoltrato da altri porta solo a una richiesta qui sotto.</p><div id="lfreq">Carico…</div><div id="lfmem" style="margin-top:12px"></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn p" data-famlink="pari">Dai a Fabio il tuo stesso accesso</button><button class="btn" data-famlink="wa">Invia il link della tua lista</button><button class="btn" id="lfnew">Crea una lista separata</button></div><p class="mute" style="margin:8px 0 0;font-size:13px">«Stesso accesso»: chi lo apre usa la tua stessa lista e può modificarla e approvare come te, senza richiesta. Mandalo solo a Fabio. Gli altri link richiedono la tua approvazione.</p>';
+    box.innerHTML = sig.replace('margin:8px 0 0','margin:0 0 6px') + '<b>🔒 Accessi</b><p class="mute" style="margin:4px 0 8px">Entra solo chi approvi tu. Un link inoltrato da altri porta solo a una richiesta qui sotto.</p><div id="lfreq">Carico…</div><div id="lfmem" style="margin-top:12px"></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn p" data-famlink="pari">Dai a Fabio il tuo stesso accesso</button><button class="btn" data-famlink="wa">Invia il link della tua lista</button><button class="btn" id="lfnew">Invita qualcuno con una lista sua</button></div><p class="mute" style="margin:8px 0 0;font-size:13px">«Stesso accesso»: chi lo apre usa la tua stessa lista e può modificarla e approvare come te, senza richiesta. Mandalo solo a Fabio. «Invita»: chi apre il link entra subito nella sua lista personale, senza la tua approvazione (vale 14 giorni, per massimo 3 telefoni o app). Gli altri link richiedono la tua approvazione.</p>';
     const reqBox = box.querySelector("#lfreq"), memBox = box.querySelector("#lfmem");
     const loadReq = async () => {
       try {
@@ -132,11 +152,15 @@
       }
       if (t.dataset.lfdel) { if (!confirm("Togliere l'accesso a questa persona? Non potrà più aprire la lista.")) return; try { await fs.collection("listafurba").doc(fam).collection("membri").doc(t.dataset.lfdel).delete(); } catch (x) {} loadMem(); return; }
       if (t.id === "lfnew") {
-        const n = prompt("Per chi è la nuova lista? (es. Mamma)"); if (!n) return;
-        const code = L.rnd(24); const m = nomi(); m[code] = n; localStorage.setItem(NAMES, JSON.stringify(m));
-        const link = location.origin + location.pathname + "?f=" + code, txt = "Ecco la tua Lista Furba: " + link;
+        const n = prompt("Per chi è la nuova lista? (es. Zio Mario)"); if (!n) return;
+        const code = L.rnd(24), inv = L.rnd(24); const m = nomi(); m[code] = n; localStorage.setItem(NAMES, JSON.stringify(m));
+        let link = location.origin + location.pathname + "?f=" + code, ok = true;
+        try { await fs.collection("listafurba_inviti").doc(inv).set({ fam: code, nome: n, usi: 0, max: 3, scade: Date.now() + 14 * 864e5, ts: Date.now() }); link += "&inv=" + inv; }
+        catch (x) { ok = false; }
+        const txt = "Ti regalo Lista Furba, la lista della spesa furba! Apri questo link e aggiungila alla schermata Home: " + link;
+        if (!ok) alert("Gli inviti non sono ancora attivi (mancano le regole Firebase): il link funziona lo stesso, ma quando lo apre dovrai approvarlo tu qui.");
         if (navigator.share) { try { await navigator.share({ title: "Lista Furba", text: txt, url: link }); return; } catch (x) {} }
-        try { await navigator.clipboard.writeText(link); alert("Link copiato. Quando lo apre, approvalo qui."); } catch (x) { prompt("Copia il link", link); }
+        location.href = "https://wa.me/?text=" + encodeURIComponent(txt);
       }
     };
     loadReq(); loadMem();
